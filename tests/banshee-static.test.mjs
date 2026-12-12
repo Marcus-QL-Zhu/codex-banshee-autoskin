@@ -70,8 +70,12 @@ test("legacy image themes coexist with the schema-v2 Banshee manifest", () => {
 test("Banshee selectors are pack-scoped and its motion/accessibility fallbacks exist", () => {
   const css = read("styles/banshee/style.css");
   assert.ok(css.includes("header[data-dream-integrated-bar]"));
+  assert.ok(css.includes("[data-codex-composer-root] [data-composer-utility-rail]"));
+  assert.ok(css.includes('[data-composer-utility-rail] button[data-state="open"]'));
+  assert.ok(css.includes("nav:has(> [data-thread-user-message-navigation-rail-list])"));
+  assert.ok(css.includes("overflow-clip-margin:var(--dream-safe-x,0px)"));
   assert.ok(css.includes("[data-anchor-positioning][data-placement]"));
-  assert.ok(css.includes('[fill="#0285ff" i] {\n  fill:#f0c56f !important;'));
+  assert.ok(css.includes('[fill="#0285ff" i] {\n  fill:var(--dream-file-icon,var(--dream-amber-rest)) !important;'));
   assert.ok(css.includes('.divide-y .button-toolbar {\n  color:#fff !important;'));
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const check = (block) => {
@@ -221,7 +225,7 @@ test("legacy Dream structure is isolated behind its own pack class", () => {
 
 test("renderer supports artless switching, pack cleanup, neutral chrome, and one epoch", () => {
   const source = read("assets/renderer-inject.js");
-  assert.match(source, /const STYLE_VERSION = "66"/);
+  assert.match(source, /const STYLE_VERSION = "72"/);
   assert.match(source, /THEME_ART_MODES/);
   assert.match(source, /bansheeRuntime\.artVariables/);
   assert.match(source, /cls\.startsWith\("dream-pack-"\)/);
@@ -632,4 +636,37 @@ test("shortcut ownership state machine distinguishes reinstall and user modifica
   assert.match(install, /Get-DreamSkinShortcutDisposition/);
   assert.match(install, /State -eq 'modified'/);
   assert.match(install, /State -ne 'unregistered'/);
+});
+
+test('shared keyboard focus and elevated cards cover non-chat routes', () => {
+  const css = read("styles/banshee/style.css");
+  for (const role of ["ring","ring-primary","ring-secondary","token-focus-border"]) {
+    assert.ok(css.includes(`--color-${role}:var(--dream-keyboard-focus) !important`));
+  }
+  assert.ok(css.includes("--dream-keyboard-focus:var(--dream-amber-highlight)"));
+  assert.ok(css.includes("--color-surface-elevated-secondary:#132035 !important"));
+  assert.ok(css.includes("[data-anchor-positioning][data-placement].bg-surface-elevated-secondary"));
+  assert.ok(!css.includes('.px-row-x[class*="20rem"]'));
+});
+
+test("amber links share one color across interaction states without changing Fast", () => {
+  const css = read("styles/banshee/style.css");
+  assert.ok(css.includes("--dream-amber-rest:var(--dream-amber-highlight)"));
+  assert.ok(css.includes("--dream-amber-highlight:#f0c56f"));
+  assert.ok(css.includes("--dream-link-ink:var(--dream-amber-rest)"));
+  assert.ok(css.includes("--dream-link-ink:var(--dream-amber-highlight)"));
+  assert.ok(css.includes('[data-dream-fast="on"] { --dream-link-ink:var(--dream-banshee-energy-active)'));
+  for (const state of [":focus-within",":hover",":active"]) {
+    for (const target of ["[data-file-reference]","a[href]","[data-inline-mention-interactive]"]) {
+      assert.ok(css.includes(target + state));
+    }
+  }
+});
+
+test("thread unread indicators use amber without changing other status colors", () => {
+  const css = read("styles/banshee/style.css");
+  for (const scope of ["data-app-action-sidebar-thread-row","data-anchor-positioning","data-app-shell-main-titlebar"]) {
+    assert.ok(css.includes(`[${scope}] .bg-unread`));
+  }
+  assert.ok(css.includes(".bg-unread {\n  background-color:var(--dream-amber-highlight) !important;"));
 });

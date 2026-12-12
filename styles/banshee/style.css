@@ -1,6 +1,10 @@
 /* Banshee armored shell. Pack-scoped, decorative, and native-control preserving. */
 
 html.codex-dream-skin.dream-pack-banshee {
+  /* UI accents are independent of the animated armor and Fast palette. */
+  --dream-amber-rest:var(--dream-amber-highlight);
+  --dream-amber-highlight:#f0c56f;
+  --dream-link-ink:var(--dream-amber-rest);
   color-scheme:dark;
   background:var(--dream-banshee-armor-950) !important;
 }
@@ -8,7 +12,7 @@ html.codex-dream-skin.dream-pack-banshee {
 /* Windows 26.1209 resolves both text utilities and legacy aliases through
    these neutral tokens. Do not overwrite diff, warning or native brand roles. */
 @media (forced-colors:none) {
-  html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:has(main[data-app-shell-main-surface="default"]) {
+  html.codex-dream-skin.dream-pack-banshee:has([data-app-shell-frame]) {
     --app-color-text-foreground:var(--dream-banshee-text-primary) !important;
     --app-color-text-foreground-secondary:var(--dream-banshee-text-secondary) !important;
     --app-color-text-foreground-tertiary:#98abc5 !important;
@@ -843,7 +847,7 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #co
 
 /* Windows 26.1209 · reserve the actual scroll viewport inside the armor. */
 @media (forced-colors:none) {
-html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-shell-frame] > div:has(> [role="menubar"]) {
+html.codex-dream-skin.dream-pack-banshee [data-app-shell-frame] > div:has(> [role="menubar"]) {
   --header-tint:#101b2d !important;
   background-color:#101b2d !important;
   color:#dae5f5 !important;
@@ -911,15 +915,34 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [da
   background:linear-gradient(135deg,transparent 47%,rgba(var(--dream-banshee-emission-active-rgb),.96) 49% 51%,transparent 53%);
   mask-image:linear-gradient(180deg,transparent 3%,black 44%,black 56%,transparent 97%);
 }
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"][data-dream-fast="on"] { --dream-link-ink:var(--dream-banshee-energy-active); }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [data-file-reference],
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [data-inline-mention-interactive],
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [data-markdown-text-style] a[href],
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [class*="InlineMentionFocusRing-"],
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [class*="Mention-"],
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [class*="Mention-"] span {
-  --inline-mention-base-color:var(--dream-banshee-energy-active) !important;
-  --inline-mention-color:var(--dream-banshee-energy-active) !important;
-  color:var(--dream-banshee-energy-active) !important;
+  --inline-mention-base-color:var(--dream-link-ink) !important;
+  --inline-mention-resolved-base-color:var(--dream-link-ink) !important;
+  --inline-mention-color:var(--dream-link-ink) !important;
+  color:var(--dream-link-ink) !important;
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-file-reference]:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-file-reference]:focus-within,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-file-reference]:active,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-inline-mention-interactive]:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-inline-mention-interactive]:focus-within,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-inline-mention-interactive]:active,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-markdown-text-style] a[href]:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-markdown-text-style] a[href]:focus-within,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [data-markdown-text-style] a[href]:active,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [class*="Mention-"]:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [class*="Mention-"]:focus-within,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] [class*="Mention-"]:active,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] .divide-y button:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] .divide-y button:focus-within,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]:not([data-dream-fast="on"]) [data-app-action-timeline-scroll] .divide-y button:active {
+  --dream-link-ink:var(--dream-amber-highlight);
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y.divide-border,
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y.divide-border-subtle,
@@ -935,7 +958,7 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [da
   box-shadow:inset 0 0 0 1px #344860 !important;
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y > * {border-color:#2a405d !important}
-html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y button {color:var(--dream-banshee-energy-active) !important}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y button {color:var(--dream-link-ink) !important}
 /* Keep summary labels and Open controls separate from inline links. */
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-summary-panel-variant] button,
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-summary-panel-variant] a,
@@ -946,7 +969,7 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [da
   color:#fff !important;
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] [class*="--resource-card-row-padding-x"] .size-10 > .size-6 [fill="#0285ff" i] {
-  fill:#f0c56f !important;
+  fill:var(--dream-file-icon,var(--dream-amber-rest)) !important;
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y button:hover {background-color:#203550 !important}
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [class*="Tooltip-"][data-state] {
@@ -982,7 +1005,7 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] hea
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [data-app-shell-main-pane="true"]:has([data-app-action-timeline-scroll]) {
   padding-top:max(4px,calc(var(--dream-safe-top,72px) - var(--app-shell-header-height,46px))) !important;
 }
-html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-anchor-positioning][data-placement]:has(> div > .px-row-x[class*="20rem"]) {
+html.codex-dream-skin.dream-pack-banshee [data-anchor-positioning][data-placement].bg-surface-elevated-secondary {
   --color-text:#edf4ff;
   --color-text-secondary:#c3d2e7;
   --color-text-tertiary:#abbdd6;
@@ -990,5 +1013,186 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [da
   color:#edf4ff !important;
   border-color:#3c536f !important;
   box-shadow:inset 0 0 0 1px #3c536f,0 5px 14px #03081166 !important;
+}
+}
+
+/* Dock the native message rail just inside the straight cavity edge.
+   Keep its preview anchor and the full button hit area together. */
+@supports (overflow-clip-margin: 1px) {
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [class~="group/realtime-voice-thread"]:has(nav > [data-thread-user-message-navigation-rail-list]) {
+  overflow-clip-margin:var(--dream-safe-x,0px);
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [class~="group/realtime-voice-thread"] nav:has(> [data-thread-user-message-navigation-rail-list]) {
+  left:calc(4px - var(--dream-safe-x,0px) * .61) !important;
+}
+}
+
+@media (forced-colors:none) {
+/* Native new-chat environment and project strip above the input. */
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-codex-composer-root] [data-composer-utility-rail] {
+  --color-background-composer-action-bar:#132035;
+  --color-text:#e3edfc;
+  --color-text-secondary:#c0cfe5;
+  --color-text-tertiary:#a8bad3;
+  background:linear-gradient(105deg,#17273e,#0e192a) !important;
+  box-shadow:inset 0 0 0 1px #344963 !important;
+  color:#e3edfc !important;
+  border-radius:12px 12px 0 0 !important;
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-composer-utility-rail] button {
+  color:#dae6f8 !important;
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-composer-utility-rail] button:enabled:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-composer-utility-rail] button[data-state="open"] {
+  background:#233752 !important;
+  color:var(--dream-amber-highlight) !important;
+}
+}
+
+/* Shared palette for portals, toolbars and screens without a composer.
+   Preserve system forced colors and semantic status / diff colors. */
+@media (forced-colors:none) {
+html.codex-dream-skin.dream-pack-banshee {
+  --dream-keyboard-focus:var(--dream-amber-highlight);
+  --color-text-secondary:#b7c7df !important;
+  --color-text-tertiary:#9fb2ce !important;
+  --color-surface-tertiary:#1b2b43 !important;
+  --color-background-primary-solid:var(--dream-amber-rest) !important;
+  --color-background-primary-solid-hover:var(--dream-amber-highlight) !important;
+  --color-background-primary-solid-active:var(--dream-amber-highlight) !important;
+  --color-text-primary-solid:#101b2c !important;
+  --color-background-primary-soft:#17263d !important;
+  --color-background-primary-soft-hover:#213650 !important;
+  --color-background-primary-soft-active:#2b405d !important;
+  --color-background-neutral-ghost-hover:#20334d !important;
+  --color-background-secondary-ghost-hover:#20334d !important;
+  --color-border-primary-outline:#3b516c !important;
+  --switch-track-color-checked:var(--dream-amber-highlight) !important;
+  --switch-track-color-checked-disabled:#7e6b4e !important;
+  --slider-range-color:#f0c56f !important;
+  --slider-track-color:#344962 !important;
+  --app-color-border-focus:var(--dream-keyboard-focus) !important;
+  --color-ring:var(--dream-keyboard-focus) !important;
+  --color-ring-accent:var(--dream-keyboard-focus) !important;
+  --color-token-focus-border:var(--dream-keyboard-focus) !important;
+  --color-token-interactive-border-focus:var(--dream-keyboard-focus) !important;
+  --color-ring-primary:var(--dream-keyboard-focus) !important;
+  --color-ring-primary-ghost:var(--dream-keyboard-focus) !important;
+  --color-ring-primary-outline:var(--dream-keyboard-focus) !important;
+  --color-ring-primary-soft:var(--dream-keyboard-focus) !important;
+  --color-ring-primary-solid:var(--dream-keyboard-focus) !important;
+  --color-ring-secondary:var(--dream-keyboard-focus) !important;
+  --color-ring-secondary-ghost:var(--dream-keyboard-focus) !important;
+  --color-ring-secondary-outline:var(--dream-keyboard-focus) !important;
+  --color-ring-secondary-soft:var(--dream-keyboard-focus) !important;
+  --color-ring-secondary-solid:var(--dream-keyboard-focus) !important;
+  --color-surface-elevated-secondary:#132035 !important;
+  --color-surface-elevated:#17263e !important;
+  --color-background-panel:#0e192a !important;
+  --color-background-page-search:#14233a !important;
+  --color-background-tooltip-classic:#14233a !important;
+  --color-background-control-opaque:#192c46 !important;
+  --color-background-viewer-control:#182943 !important;
+  --color-background-mode-toggle-track:#223650 !important;
+  --color-background-composer-action-bar:#132035 !important;
+  --color-text-user-message:#e2edfc !important;
+  --color-text-accent:var(--dream-amber-rest) !important;
+  --color-text-accent-hover:var(--dream-amber-highlight) !important;
+  --color-text-mode-toggle-accent:var(--dream-amber-rest) !important;
+  --color-codex-icon:var(--dream-amber-rest) !important;
+  --app-color-background-accent:#243953 !important;
+  --app-color-background-accent-hover:#304964 !important;
+  --app-color-background-accent-active:#384f69 !important;
+}
+html.codex-dream-skin.dream-pack-banshee [class*="focus-visible:ring"]:focus-visible,
+html.codex-dream-skin.dream-pack-banshee [class*="focus-visible:outline"]:focus-visible {
+  --tw-ring-color:var(--dream-keyboard-focus) !important;
+  outline-color:var(--dream-keyboard-focus) !important;
+}
+}
+
+@media (forced-colors:none) {
+html.codex-dream-skin.dream-pack-banshee:not([data-dream-pack-ready]) [data-app-shell-frame] {
+  background-color:#0b1423 !important;
+}
+html.codex-dream-skin.dream-pack-banshee:not([data-dream-pack-ready]) [data-app-shell-left-panel-appearance] {
+  background:linear-gradient(180deg,#111e31,#080f1b) !important;
+  box-shadow:inset -1px 0 #2d415b;
+}
+html.codex-dream-skin.dream-pack-banshee [data-model-picker-power-slider] [class*="Range-"] {
+  background-color:var(--dream-banshee-energy-active,#f0c56f) !important;
+}
+html.codex-dream-skin.dream-pack-banshee [data-model-picker-power-slider] [class*="Thumb-"] {
+  background-color:#17263d !important;
+  color:#e3edfc !important;
+  border-color:var(--dream-banshee-energy-active,#f0c56f) !important;
+}
+html.codex-dream-skin.dream-pack-banshee [class*="ViewToggleEffortLabel-"] {
+  color:var(--dream-banshee-energy-active,#f0c56f) !important;
+}
+html.codex-dream-skin.dream-pack-banshee [role="switch"][aria-checked="true"] > span[class*="switch-track-color-checked"] > span {
+  background-color:#112037 !important;
+}
+html.codex-dream-skin.dream-pack-banshee .sidebar-navigation .text-codex-icon[style*="rgb(2\2c  133\2c  255)"] {
+  color:var(--dream-icon-ink,var(--dream-amber-rest)) !important;
+}
+}
+
+@media (forced-colors:none) {
+html.codex-dream-skin.dream-pack-banshee [data-model-picker-power-slider] [class*="Thumb-"] > * {
+  color:#e3edfc !important;
+}
+html.codex-dream-skin.dream-pack-banshee [role="switch"][aria-checked="false"] > span > span.rounded-full {
+  background-color:#b4c6df !important;
+}
+html.codex-dream-skin.dream-pack-banshee .bg-primary-solid.text-primary-solid {
+  background-color:var(--dream-amber-rest) !important;
+  color:#101b2c !important;
+}
+html.codex-dream-skin.dream-pack-banshee .bg-primary-solid.text-primary-solid:enabled:hover {
+  background-color:var(--dream-amber-highlight) !important;
+}
+}
+
+@media (forced-colors:none) {
+html.codex-dream-skin.dream-pack-banshee [data-thread-user-message-navigation-rail-list] button:focus-visible {
+  outline:1px solid var(--dream-keyboard-focus) !important;
+  outline-offset:-1px;
+  border-radius:2px;
+}
+html.codex-dream-skin.dream-pack-banshee [data-thread-user-message-navigation-rail-list] button:focus-visible > span {
+  background-color:var(--dream-keyboard-focus) !important;
+}
+html.codex-dream-skin.dream-pack-banshee button[class*="Button-"]:focus-visible {
+  outline:2px solid var(--dream-keyboard-focus) !important;
+  outline-offset:-2px;
+}
+}
+
+@media (forced-colors:none) {
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y > *:hover,
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] [data-app-action-timeline-scroll] .divide-y > *:focus-within {
+  --dream-file-icon:var(--dream-amber-highlight);
+}
+html.codex-dream-skin.dream-pack-banshee .sidebar-navigation button:hover,
+html.codex-dream-skin.dream-pack-banshee .sidebar-navigation button:focus-visible,
+html.codex-dream-skin.dream-pack-banshee .sidebar-navigation [aria-current="page"],
+html.codex-dream-skin.dream-pack-banshee .sidebar-navigation [aria-pressed="true"] {
+  --dream-icon-ink:var(--dream-amber-highlight);
+  --color-codex-icon:var(--dream-amber-highlight);
+}
+html.codex-dream-skin.dream-pack-banshee .bg-primary-solid.text-primary-solid:focus-visible,
+html.codex-dream-skin.dream-pack-banshee .bg-primary-solid.text-primary-solid:active,
+html.codex-dream-skin.dream-pack-banshee .bg-primary-solid.text-primary-solid[data-state="open"] {
+  background-color:var(--dream-amber-highlight) !important;
+}
+}
+
+@media (forced-colors:none) {
+/* Unread replies use a separate indicator from runtime and approval status. */
+html.codex-dream-skin.dream-pack-banshee [data-app-action-sidebar-thread-row] .bg-unread,
+html.codex-dream-skin.dream-pack-banshee [data-anchor-positioning] .bg-unread,
+html.codex-dream-skin.dream-pack-banshee [data-app-shell-main-titlebar] .bg-unread {
+  background-color:var(--dream-amber-highlight) !important;
 }
 }
