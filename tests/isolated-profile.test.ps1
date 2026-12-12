@@ -8,6 +8,7 @@ $launchFunction = $ast.Find({ param($n) $n -is [System.Management.Automation.Lan
 $stopGuard = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Extent.Text.StartsWith('if (-not $debugReady -and -not $ProfilePath -and $mainProcesses.Count') }, $true)
 if (-not $stopGuard) { throw 'Missing isolated-profile restart guard' }
 function Assert-True($condition, $message) { if (-not $condition) { throw $message } }
+function Test-Path { param($LiteralPath, $PathType) return $LiteralPath -eq 'C:\Skin\resources\codex.exe' }
 function New-Item { param($ItemType, [switch]$Force, $Path) }
 function Start-Process {
   param($FilePath, $WorkingDirectory, $ArgumentList)

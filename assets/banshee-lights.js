@@ -1,94 +1,249 @@
-/* Cached Banshee light renderer. Installed only by the verified main renderer.
- * 24fps active pass, bounded software frame cache, no per-frame SVG filters.
- */
+/* The static armor is never animated. Only narrow strips are repainted.
+ * Positions use the native shell's CSS pixels; timings share its wave epoch. */
 (async function installBansheeLights() {
   'use strict';
   window.__CODEX_BANSHEE_LIGHTS__?.cleanup();
-  const root=document.documentElement, skin=window.__CODEX_DREAM_SKIN_STATE__;
-  let chrome=document.getElementById('codex-dream-skin-chrome');
-  let svg=chrome?.querySelector('.dream-banshee-armor-svg');
-  if(!svg || !skin || !root.matches('.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]'))return {installed:false};
-  if(typeof OffscreenCanvas!=='function'||typeof Path2D!=='function'||typeof ResizeObserver!=='function')return {installed:false};
-  const FPS=24, ACTIVE=.16, MAX_BYTES=64*1024*1024;
-  const scope='html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]';
-  const style=document.createElement('style');style.id='codex-banshee-lights-style';
-  style.textContent=`${scope} #codex-dream-skin-chrome .dream-banshee-cavity-pulse-band,${scope} #codex-dream-skin-chrome .dream-banshee-center-cavity-pulse-field,${scope} #codex-dream-skin-chrome .dream-banshee-conduit-static>path,${scope} [data-dream-surface="composer"]::after{animation:none!important;filter:none!important;opacity:0!important;will-change:auto!important} ${scope} #codex-dream-skin-chrome .dream-banshee-armor-svg{transform:translateZ(0);will-change:transform} #codex-dream-skin-chrome .banshee-raster-light{position:absolute;pointer-events:none;contain:strict;transform:translateZ(0);will-change:transform;} @media(prefers-reduced-motion:reduce),(forced-colors:active){#codex-dream-skin-chrome .banshee-raster-light{display:none!important}}`;
-  const host=document.createElement('div');host.className='banshee-raster-host';host.setAttribute('aria-hidden','true');host.setAttribute('inert','');host.style.cssText='position:absolute;inset:0;pointer-events:none';
-  let disposed=false,generation=0, timer=0, rebuildTimer=0, cycle=20000, cache=[],last=-2,key='',observedComposer=null,ready=false;
-  const stats={fps:FPS,buildMs:0,cacheBytes:0,frames:0,presentations:0,builds:0,rasterScale:0};
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)'),forced=matchMedia('(forced-colors:active)');
-  const lerp=(table,t)=>{for(let i=1;i<table.length;i++)if(t<=table[i][0]){const a=table[i-1],b=table[i],k=(t-a[0])/(b[0]-a[0]);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k);}return table.at(-1).slice(1);};
-  const centerTable=[[0,0,.68,0],[.01325,.06,.76,0],[.0353,.26,.96,0],[.0662,.72,1.2,4],[.0794,.78,1.22,5],[.12355,.42,1.04,4],[.15,0,.78,0],[1,0,.78,0]];
-  const conduitTable=[[0,.26,.7,2],[.0576,.46,.96,4],[.0864,.86,1.36,8],[.1296,.34,.84,3],[.15,.26,.7,2],[1,.26,.7,2]];
-  const composerTable=[[0,.08,.72,.02,.5],[.024,.3,.96,.16,.5],[.0576,.78,1.28,.33,.5],[.072,.82,1.3,.24,.34],[.12,.62,1.08,.24,.04],[.1488,0,.82,.24,0],[.15,0,.72,.02,.5],[1,0,.72,.02,.5]];
-  function present(){clearTimeout(timer);timer=0;if(disposed||!cache.length||document.visibilityState!=='visible'||reduced.matches||forced.matches)return;const phase=((document.timeline.currentTime-skin.waveEpoch)%cycle+cycle)%cycle;const index=phase<ACTIVE*cycle?Math.min(stats.frames-1,Math.floor(phase*FPS/1000)):-1;if(index!==last){for(const layer of cache)layer.ctx.putImageData(index<0?layer.idle:layer.frames[index],0,0);last=index;stats.presentations++;}timer=setTimeout(present,index<0?cycle-phase+2:Math.max(4,1000/FPS-phase%(1000/FPS)+1));}
-  function rgba(rgb,a=1,brightness=1){const nums=rgb.match(/[\d.]+/g).slice(0,3).map(Number);return `rgba(${nums.map(v=>Math.min(255,v*brightness)).join(',')},${a})`;}
-  function gradient(ctx,stops,y0,y1,brightness=1,opacity=1,horizontal=false){const g=horizontal?ctx.createLinearGradient(y0,0,y1,0):ctx.createLinearGradient(0,y0,0,y1);for(const s of stops)g.addColorStop(s.offset,rgba(s.color,s.alpha*opacity,brightness));return g;}
-  async function rebuild(){
-    if(disposed)return;const thisGen=++generation;clearTimeout(timer);
-    if(!root.matches('.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]')){host.style.visibility='hidden';return;}
-    host.style.visibility='';
-    const currentChrome=document.getElementById('codex-dream-skin-chrome');
-    const currentSvg=currentChrome?.querySelector('.dream-banshee-armor-svg');
-    if(!currentSvg){host.style.visibility='hidden';return;}
-    if(currentSvg!==svg){ro.unobserve(chrome);chrome=currentChrome;svg=currentSvg;ro.observe(chrome);mo.observe(svg,{attributes:true,attributeFilter:['viewBox','data-dream-compact-frame']});mo.observe(chrome,{attributes:true,attributeFilter:['style']});key='';}
-    const started=performance.now(), box=chrome.getBoundingClientRect(),cs=getComputedStyle(svg);
-    const pulse=svg.querySelector('.dream-banshee-cavity-pulse-band'),path=svg.querySelector('#dream-banshee-cavity-pulse-clip>path');
-    const composer=document.querySelector('[data-dream-surface="composer"]'),cb=composer?.getBoundingClientRect();
-    if(composer!==observedComposer){if(observedComposer)ro.unobserve(observedComposer);if(composer)ro.observe(composer);observedComposer=composer;}
-    if(!pulse||!path||box.width<1||box.height<1){host.style.visibility='hidden';return;}
-    const stops=[...svg.querySelectorAll('#dream-banshee-cavity-pulse-fill>stop')].map(n=>({offset:Number(n.getAttribute('offset')),color:getComputedStyle(n).stopColor,alpha:Number(getComputedStyle(n).stopOpacity)}));
-    const core=getComputedStyle(svg.querySelector('.dream-banshee-conduit-static>path')).stroke,bloom=cs.getPropertyValue('--dream-banshee-emission-bloom-rgb'),bandBloom=cs.getPropertyValue('--dream-banshee-emission-band-bloom-rgb');
-    const signature=JSON.stringify([box.width,box.height,devicePixelRatio,path.getAttribute('d'),stops,core,bloom,bandBloom,cb&&[cb.x,cb.y,cb.width,cb.height]]);
-    if(signature===key){present();return;}key=signature;
-    const cycleText=cs.getPropertyValue('--dream-banshee-wave-cycle').trim();cycle=parseFloat(cycleText)*(cycleText.endsWith('ms')?1:1000)||20000;
-    const count=Math.ceil(cycle*ACTIVE/1000*FPS),railWidth=Math.ceil(path.getBBox().x+path.getBBox().width)+1,pulseHeight=Number(pulse.getAttribute('height'));
-    const shapes=[];
-    for(const right of [false,true])shapes.push({kind:'rail',x:right?box.width-railWidth:0,y:0,w:railWidth,h:box.height,right});
-    for(const p of svg.querySelectorAll('.dream-banshee-conduit-static>path')){const b=p.getBBox();shapes.push({kind:'conduit',x:b.x-12,y:b.y-12,w:b.width+24,h:24});}
-    if(cb?.width>20)shapes.push({kind:'composer',x:cb.left-box.left+4,y:cb.top-box.top-6,w:cb.width-8,h:14});
-    if(svg.getAttribute('data-dream-compact-frame')!=='true'){const p=svg.querySelector('#dream-banshee-center-cavity-clip>path');if(p){const b=p.getBBox();shapes.push({kind:'center',x:b.x,y:b.y,w:b.width,h:b.height,path:p.getAttribute('d')});}}
-    const uniqueArea=shapes.filter(s=>!s.right).reduce((v,s)=>v+s.w*s.h,0);
-    const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(MAX_BYTES/(4*(count+1)*uniqueArea)));
-    if(scale<.5){cleanup();throw new Error('Light cache would exceed budget');}
-    const built=[];
-    for(const shape of shapes){
-      const canvas=document.createElement('canvas');canvas.className='banshee-raster-light';canvas.width=Math.ceil(shape.w*scale);canvas.height=Math.ceil(shape.h*scale);canvas.style.cssText=`left:${shape.x}px;top:${shape.y}px;width:${shape.w}px;height:${shape.h}px;${shape.right?'transform:scaleX(-1)':''}`;
-      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      if(shape.right){built.push({canvas,ctx,frames:built[0].frames,idle:built[0].idle});continue;}
-      const off=new OffscreenCanvas(canvas.width,canvas.height),oc=off.getContext('2d',{willReadFrequently:true});
-      function draw(t){oc.resetTransform();oc.clearRect(0,0,off.width,off.height);oc.save();oc.scale(scale,scale);
-        if(shape.kind==='rail'){
-          oc.clip(new Path2D(path.getAttribute('d')));
-          if(t<ACTIVE){const y=(-2.56876+(3.50165*t/.15995))*box.height;
-            const glowStops=stops.map(s=>({...s,color:`rgb(${bandBloom})`,alpha:s.alpha*.34}));
-            oc.fillStyle=gradient(oc,glowStops,y,y+pulseHeight);oc.fillRect(0,0,shape.w,shape.h);
-            oc.fillStyle=gradient(oc,stops,y,y+pulseHeight);oc.fillRect(0,0,shape.w,shape.h);
-          }
-          const occ=svg.querySelector('.dream-banshee-composer-occluder');if(occ){const ox=Number(occ.getAttribute('x')),oy=Number(occ.getAttribute('y')),ow=Number(occ.getAttribute('width')),oh=Number(occ.getAttribute('height'));oc.clearRect(ox,oy,ow,oh);}
-        }else if(shape.kind==='conduit'){
-          const [a,b,blur]=lerp(conduitTable,t);oc.globalAlpha=a;oc.strokeStyle=rgba(core,1,b);oc.lineWidth=1.2;oc.shadowColor=rgba(bloom,.45);oc.shadowBlur=blur*scale;oc.beginPath();oc.moveTo(12,12);oc.lineTo(shape.w-12,12);oc.stroke();
-        }else if(shape.kind==='composer'){
-          const [a,b,size,pos]=lerp(composerTable,t);oc.globalAlpha=a;oc.shadowColor=rgba(bloom,.3);oc.shadowBlur=4*scale;
-          for(const p of [pos,1-pos]){const w=(shape.w-12)*size,x=6+(shape.w-12-w)*p;const g=oc.createLinearGradient(x,0,x+w,0);for(const [o,alpha] of [[0,0],[.18,.22],[.5,.76],[.82,.22],[1,0]])g.addColorStop(o,rgba(bloom,alpha,b));oc.fillStyle=g;oc.fillRect(x,6,w,2);}
-        }else{
-          const [a,b]=lerp(centerTable,t);oc.globalAlpha=a;oc.translate(-shape.x,-shape.y);oc.clip(new Path2D(shape.path));oc.translate(shape.x,shape.y);oc.fillStyle=gradient(oc,stops,-shape.w,2*shape.w,b,1,true);oc.fillRect(0,0,shape.w,shape.h);
-        }
-        oc.restore();return oc.getImageData(0,0,off.width,off.height);
-      }
-      const frames=[];for(let i=0;i<count;i++){frames.push(draw(i/FPS/(cycle/1000)));if(i%12===11){await new Promise(r=>setTimeout(r,0));if(disposed||generation!==thisGen)return;}}
-      built.push({canvas,ctx,frames,idle:draw(.16)});
+  const root = document.documentElement;
+  const skin = window.__CODEX_DREAM_SKIN_STATE__;
+  const chrome = document.getElementById('codex-dream-skin-chrome');
+  const svg = chrome?.querySelector('.dream-banshee-armor-svg');
+  const gate = '.dream-pack-banshee[data-dream-pack-ready="banshee-v1"]';
+  if (!svg || !skin || !root.matches(gate) || typeof OffscreenCanvas !== 'function' ||
+      typeof Path2D !== 'function' || typeof ResizeObserver !== 'function') return {installed:false};
+
+  const FPS = 24, PERIOD = 20000, ACTIVE_MS = 3200, STEP = 1000 / FPS;
+  const MAX_BYTES = 4 * 1024 * 1024;
+  const stats = {fps:FPS, frames:Math.ceil(ACTIVE_MS / STEP), builds:0, buildMs:0,
+    cacheBytes:0, presentations:0, paintMs:0, rasterScale:0, paused:true};
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  const forced = matchMedia('(forced-colors:active)');
+  const scope = 'html.codex-dream-skin' + gate;
+  const style = document.createElement('style');
+  style.id = 'codex-banshee-lights-style';
+  style.textContent = `
+    ${scope} #codex-dream-skin-chrome .dream-banshee-cavity-pulse-band,
+    ${scope} #codex-dream-skin-chrome .dream-banshee-center-cavity-pulse-field,
+    ${scope} #codex-dream-skin-chrome .dream-banshee-conduit-static>path,
+    ${scope} [data-dream-surface="composer"]::after {
+      animation:none!important;filter:none!important;opacity:0!important;will-change:auto!important
     }
-    if(disposed||generation!==thisGen)return;
-    host.replaceChildren(...built.map(l=>l.canvas));cache=built;chrome.append(host);document.head.append(style);
-    stats.frames=count;stats.cacheBytes=built.filter((_,i)=>i!==1).reduce((n,l)=>n+l.idle.data.byteLength*(count+1),0);stats.rasterScale=scale;stats.buildMs=performance.now()-started;stats.builds++;last=-2;present();
+    ${scope} #codex-dream-skin-chrome .banshee-raster-light {
+      position:absolute;pointer-events:none;contain:strict;transform:translateZ(0)
+    }
+    @media(prefers-reduced-motion:reduce) {
+      ${scope} #codex-dream-skin-chrome .dream-banshee-conduit-static>path {opacity:.24!important}
+    }`;
+  const host = document.createElement('div');
+  host.className = 'banshee-raster-host';
+  host.setAttribute('aria-hidden','true');
+  host.setAttribute('inert','');
+  host.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  let disposed = false, timer = 0, pending = 0, last = -2, key = '', layers = [], composer;
+  const paused = () => document.visibilityState !== 'visible' || forced.matches ||
+    reduced.matches || !root.matches(gate);
+  function lerp(table,t) {
+    for (let i = 1; i < table.length; i++) {
+      const a = table[i-1], b = table[i];
+      if (t > b[0]) continue;
+      const k = (t - a[0]) / (b[0] - a[0]);
+      return a.slice(1).map((v,j) => v + (b[j+1] - v) * k);
+    }
+    return table.at(-1).slice(1);
   }
-  function schedule(){if(disposed||!ready)return;clearTimeout(rebuildTimer);rebuildTimer=setTimeout(()=>rebuild().catch(error=>{console.error('Banshee cached lights',error);cleanup();}),120);}
-  const ro=new ResizeObserver(schedule);ro.observe(chrome);
-  const mo=new MutationObserver(schedule);mo.observe(svg,{attributes:true,attributeFilter:['viewBox','data-dream-compact-frame']});mo.observe(root,{attributes:true,attributeFilter:['class','data-dream-fast','data-dream-pack-ready']});mo.observe(chrome,{attributes:true,attributeFilter:['style']});
-  const resume=()=>{last=-2;present();};document.addEventListener('visibilitychange',resume);reduced.addEventListener('change',resume);forced.addEventListener('change',resume);
-  function cleanup(){if(disposed)return;disposed=true;generation++;clearTimeout(timer);clearTimeout(rebuildTimer);ro.disconnect();mo.disconnect();document.removeEventListener('visibilitychange',resume);reduced.removeEventListener('change',resume);forced.removeEventListener('change',resume);cache=[];host.remove();style.remove();if(window.__CODEX_BANSHEE_LIGHTS__?.cleanup===cleanup)delete window.__CODEX_BANSHEE_LIGHTS__;}
-  window.__CODEX_BANSHEE_LIGHTS__={cleanup,rebuild:schedule,stats,version:1};
-  try{await rebuild();ready=true;schedule();}catch(error){cleanup();throw error;}
+  // Original normalized opacity, brightness, blur and split envelopes.
+  const centerTable = [[0,0,.68,0],[.01325,.06,.76,0],[.0353,.26,.96,0],[.0662,.72,1.2,4],[.0794,.78,1.22,5],[.12355,.42,1.04,4],[.15,0,.78,0],[1,0,.78,0]];
+  const conduitTable = [[0,.26,.7,2],[.0576,.46,.96,4],[.0864,.86,1.36,8],[.1296,.34,.84,3],[.15,.26,.7,2],[1,.26,.7,2]];
+  const composerTable = [[0,.08,.72,.02,.5],[.024,.3,.96,.16,.5],[.0576,.78,1.28,.33,.5],[.072,.82,1.3,.24,.34],[.12,.62,1.08,.24,.04],[.1488,0,.82,.24,0],[.15,0,.72,.02,.5],[1,0,.72,.02,.5]];
+
+  function rgb(value) {
+    return value.match(/[\d.]+/g).slice(0,3).map(Number);
+  }
+  function color(values, alpha, gain = 1) {
+    return 'rgba(' + values.map(v => Math.min(255,v * gain)).join(',') + ',' + alpha + ')';
+  }
+  function present() {
+    clearTimeout(timer);
+    if (disposed || !layers.length || paused()) return;
+    const now = performance.now();
+    const elapsed = ((now - skin.waveEpoch) % PERIOD + PERIOD) % PERIOD;
+    const frame = elapsed < ACTIVE_MS ? Math.floor(elapsed / STEP) : -1;
+    if (frame !== last) {
+      const t = frame < 0 ? 1 : frame * STEP / PERIOD;
+      for (const draw of layers) draw(t);
+      last = frame;
+      stats.presentations++;
+      stats.paintMs += performance.now() - now;
+    }
+    // No animation frame loop, interval or per-frame reads of layout during rest.
+    const next = frame < 0 ? PERIOD : Math.min(ACTIVE_MS,(frame + 1) * STEP);
+    timer = setTimeout(present, Math.max(4,next - elapsed + 1));
+  }
+  function release() {
+    clearTimeout(timer);
+    layers = [];
+    last = -2;
+    key = '';
+    host.replaceChildren();
+    stats.cacheBytes = 0;
+    stats.paused = true;
+  }
+  function rebuild() {
+    if (disposed) return;
+    if (!svg.isConnected || !chrome.isConnected) { cleanup(); return; }
+    if (paused()) { release(); return; }
+    const started = performance.now();
+    const box = chrome.getBoundingClientRect();
+    const path = svg.querySelector('#dream-banshee-cavity-pulse-clip>path');
+    const pulse = svg.querySelector('.dream-banshee-cavity-pulse-band');
+    const node = document.querySelector('[data-dream-surface="composer"]');
+    if (node !== composer) {
+      if (composer) ro.unobserve(composer);
+      composer = node;
+      if (node) ro.observe(node);
+    }
+    if (!path || !pulse || !node || box.width < 1 || box.height < 1) { release(); return; }
+    const cb = node.getBoundingClientRect();
+    const left = cb.left - box.left, top = cb.top - box.top;
+    const signature = [box.width,box.height,devicePixelRatio,left,top,cb.width,cb.height,
+      root.getAttribute('data-dream-fast'),svg.getAttribute('data-dream-compact-frame')].join('|');
+    if (signature === key) return;
+    release();
+    const bounds = path.getBBox(), railWidth = Math.ceil(bounds.x + bounds.width) + 1;
+    const clip = new Path2D(path.getAttribute('d'));
+    const bandHeight = Number(pulse.getAttribute('height'));
+    const stops = [...svg.querySelectorAll('#dream-banshee-cavity-pulse-fill>stop')].map(stop => {
+      const cs = getComputedStyle(stop);
+      return [Number(stop.getAttribute('offset')),rgb(cs.stopColor),Number(cs.stopOpacity)];
+    });
+    const bloom = rgb(getComputedStyle(svg).getPropertyValue('--dream-banshee-emission-bloom-rgb'));
+    const conduits = [...svg.querySelectorAll('.dream-banshee-conduit-static>path')];
+    const core = rgb(getComputedStyle(conduits[0]).stroke);
+    const area = 2 * railWidth * box.height + cb.width * 14 + 40000;
+    const scale = Math.min(1.5,devicePixelRatio,Math.sqrt(MAX_BYTES * .85 / (4 * area)));
+    stats.rasterScale = scale;
+    const canvases = [];
+    function layer(x,y,w,h,paint) {
+      const canvas = document.createElement('canvas');
+      canvas.className = 'banshee-raster-light';
+      canvas.width = Math.ceil(w * scale);
+      canvas.height = Math.ceil(h * scale);
+      stats.cacheBytes += canvas.width * canvas.height * 4;
+      if (stats.cacheBytes > MAX_BYTES) throw new Error('Light surface budget exceeded');
+      canvas.style.cssText = 'left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';
+      const ctx = canvas.getContext('2d',{willReadFrequently:true});
+      ctx.scale(canvas.width / w,canvas.height / h);
+      ctx.save();
+      layers.push(t => {
+        ctx.restore();
+        ctx.save();
+        ctx.clearRect(0,0,w,h);
+        paint(ctx,t,w,h);
+      });
+      canvases.push(canvas);
+    }
+    function gradient(ctx,x0,y0,x1,y1,gain=1) {
+      const g = ctx.createLinearGradient(x0,y0,x1,y1);
+      for (const [pos,values,a] of stops) g.addColorStop(pos,color(values,a,gain));
+      return g;
+    }
+    // Travel between the actual mapped cavity ends. A viewport multiplier
+    // clips the first frame on shorter displays and delays the crest on tall ones.
+    for (const right of [false,true]) {
+      const x = right ? box.width - railWidth : 0;
+      layer(x,0,railWidth,box.height,(ctx,t,w,h) => {
+        if (t >= .16) return;
+        if (right) { ctx.translate(w,0); ctx.scale(-1,1); }
+        ctx.clip(clip);
+        const y = bounds.y - bandHeight + (bounds.height + bandHeight) * t / .16;
+        ctx.fillStyle = gradient(ctx,0,y,0,y + bandHeight);
+        ctx.fillRect(0,0,w,h);
+        const cut = right ? box.width - left - cb.width : left;
+        ctx.clearRect(cut-1,top-1,cb.width+2,cb.height+2);
+      });
+    }
+    for (const line of conduits) {
+      const b = line.getBBox();
+      layer(b.x-6,b.y-10,b.width+12,20,(ctx,t,w) => {
+        const [a,gain,blur] = lerp(conduitTable,t);
+        const g = ctx.createLinearGradient(0,10-blur,0,10+blur);
+        for (const p of [0,.5,1]) g.addColorStop(p,color(bloom,p === .5 ? .24*a : 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(6,10-blur,w-12,2*blur);
+        ctx.fillStyle = color(core,a,gain);
+        ctx.fillRect(6,9.4,w-12,1.2);
+      });
+    }
+    if (cb.width > 20) layer(left+4,top-6,cb.width-8,14,(ctx,t,w) => {
+      if (t >= .1488) return;
+      const [a,gain,size,pos] = lerp(composerTable,t);
+      const span = (w-12)*size;
+      for (const p of [pos,1-pos]) {
+        const x = 6 + (w-12-span)*p;
+        const g = ctx.createLinearGradient(x,0,x+span,0);
+        for (const [o,k] of [[0,0],[.18,.22],[.5,.76],[.82,.22],[1,0]])
+          g.addColorStop(o,color(bloom,k*a,gain));
+        ctx.fillStyle = g;
+        ctx.globalAlpha = .13;
+        ctx.fillRect(x,4,span,6);
+        ctx.globalAlpha = 1;
+        ctx.fillRect(x,6,span,2);
+      }
+    });
+    const center = svg.querySelector('#dream-banshee-center-cavity-clip>path');
+    if (center && svg.getAttribute('data-dream-compact-frame') !== 'true') {
+      const b = center.getBBox(), shape = new Path2D(center.getAttribute('d'));
+      layer(b.x,b.y,b.width,b.height,(ctx,t,w,h) => {
+        if (t >= .15) return;
+        const [a,gain] = lerp(centerTable,t);
+        ctx.translate(-b.x,-b.y);
+        ctx.clip(shape);
+        ctx.translate(b.x,b.y);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = gradient(ctx,-w,0,2*w,0,gain);
+        ctx.fillRect(0,0,w,h);
+      });
+    }
+    host.replaceChildren(...canvases);
+    key = signature;
+    stats.builds++;
+    stats.buildMs = performance.now() - started;
+    stats.paused = false;
+    present();
+  }
+  function safeRebuild() {
+    try { rebuild(); }
+    catch (error) { console.warn('Banshee lights unavailable',error); cleanup(); }
+  }
+  function schedule() {
+    if (disposed) return;
+    clearTimeout(pending);
+    if (paused() || !svg.isConnected) { safeRebuild(); return; }
+    pending = setTimeout(safeRebuild,80);
+  }
+  const ro = new ResizeObserver(schedule);
+  const mo = new MutationObserver(schedule);
+  function cleanup() {
+    if (disposed) return;
+    disposed = true;
+    clearTimeout(pending);
+    release();
+    ro.disconnect(); mo.disconnect();
+    document.removeEventListener('visibilitychange',safeRebuild);
+    reduced.removeEventListener('change',safeRebuild);
+    forced.removeEventListener('change',safeRebuild);
+    host.remove(); style.remove();
+    if (window.__CODEX_BANSHEE_LIGHTS__?.cleanup === cleanup) delete window.__CODEX_BANSHEE_LIGHTS__;
+  }
+  document.head.append(style);
+  chrome.append(host);
+  ro.observe(chrome);
+  mo.observe(root,{attributes:true,attributeFilter:['data-dream-fast','data-dream-pack-ready']});
+  mo.observe(chrome,{attributes:true,attributeFilter:['style']});
+  mo.observe(svg,{attributes:true,attributeFilter:['viewBox','data-dream-compact-frame']});
+  document.addEventListener('visibilitychange',safeRebuild);
+  reduced.addEventListener('change',safeRebuild);
+  forced.addEventListener('change',safeRebuild);
+  window.__CODEX_BANSHEE_LIGHTS__ = {cleanup,rebuild:schedule,stats,version:2};
+  safeRebuild();
   return {installed:!disposed,...stats};
 })

@@ -815,6 +815,9 @@ async function verifySession(session) {
         const className = String(icon.getAttribute('class') || '');
         const supportedFastClass = className.includes('ModelPickerTriggerInlineFastIcon') ||
           className.includes('ModelPickerTriggerInlineModeIcon');
+        if (icon.hasAttribute('data-daybreak-indicator')) return false;
+        if (node.hasAttribute('data-selected-reasoning-effort') &&
+            !icon.querySelector('path[fill="currentColor"][d^="M11.9125 21.4125"]')) return false;
         return supportedFastClass && icon.getAttribute('viewBox') === '0 0 24 24' &&
           Boolean(icon.querySelector('path[fill="currentColor"]'));
       });
@@ -986,17 +989,17 @@ async function verifySession(session) {
     const cachedLights = window.__CODEX_BANSHEE_LIGHTS__;
     const cachedLightStats = cachedLights?.stats;
     const cachedLightsPass = Boolean(cachedLightStats?.frames > 0 &&
-      cachedLightStats.fps === 24 && cachedLightStats.cacheBytes <= 64 * 1024 * 1024 &&
+      cachedLightStats.fps === 24 && cachedLightStats.cacheBytes <= 4 * 1024 * 1024 &&
       document.querySelectorAll('#codex-dream-skin-chrome .banshee-raster-light').length >= 5);
     const wave = {
-      engine: cachedLightsPass ? 'cached-24fps' : 'legacy-css',
+      engine: cachedLightsPass ? 'strip-24fps' : cachedLightStats?.paused ? 'paused' : 'legacy-css',
       cachedLightStats: cachedLightStats ?? null,
       reducedMotion,
       animationCount: waveAnimations.length,
       startTimeCount: waveStartTimes.length,
       startTimeSkewMs: waveStartSkewMs,
       delaysMs: waveDelaysMs,
-      pass: reducedMotion
+      pass: reducedMotion || matchMedia('(forced-colors: active)').matches || document.hidden
         ? waveAnimations.length === 0 || waveStartSkewMs === 0
         : (cachedLightsPass && waveAnimations.length === 0) ||
           (waveAnimations.length >= 5 && waveStartTimes.length === waveAnimations.length && waveStartSkewMs <= 1),
@@ -1100,7 +1103,8 @@ async function verifySession(session) {
       Array.isArray(result.themes) && result.themes.length > 0 && result.themes.includes(result.theme) &&
       ['banner', 'fullscreen'].includes(result.layout) &&
       !result.legacyControlsPresent &&
-      result.chromePointerEvents === 'none' && Boolean(result.composer) && Boolean(result.sidebar) &&
+      result.chromePointerEvents === 'none' && Boolean(result.composer) && (Boolean(result.sidebar) ||
+        (bansheeActive && Boolean(document.querySelector('button[data-app-shell-sidebar-trigger="true"][aria-expanded="false"]')))) &&
       (!bansheeExpected || bansheeActive) &&
       (!bansheeActive || (result.wave.pass && markedCapabilitiesPass && result.fastAwakening.pass)) &&
       result.topRegion.pass &&
@@ -1330,6 +1334,7 @@ async function runWatch(options) {
   const cleanedAuxiliary = new Set();
   let stopping = false;
   let desiredPaletteOnly = true;
+  let connectedOnce = false, misses = 0;
   const stop = () => { stopping = true; };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
@@ -1339,12 +1344,17 @@ async function runWatch(options) {
     try {
       allTargets = await waitForTargets(options.port, 2000, { includeAuxiliary: true });
     } catch (error) {
+      // The launcher owns reconnects after a real application exit. Do not
+      // keep polling a released port indefinitely in a manual-only install.
+      if (connectedOnce && ++misses >= 3) break;
       console.error(`[dream-skin] ${new Date().toISOString()} ${error.message}`);
       await new Promise((resolve) => setTimeout(resolve, 1000));
       continue;
     }
 
+    misses = 0;
     const targets = allTargets.filter(isMainRendererTarget);
+    if (targets.length) connectedOnce = true;
     desiredPaletteOnly = paletteOnlyForMainTargets(allTargets);
     const activeAllIds = new Set(allTargets.map((target) => target.id));
     for (const id of cleanedAuxiliary) {
@@ -1402,7 +1412,7 @@ async function runWatch(options) {
         console.error(`[dream-skin] policy apply failed for ${id}: ${error.message}`);
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    await new Promise((resolve) => setTimeout(resolve, sessions.size ? 3500 : 900));
   }
 
   for (const session of sessions.values()) session.close();

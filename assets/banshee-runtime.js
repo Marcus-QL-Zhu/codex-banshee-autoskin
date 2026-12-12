@@ -168,7 +168,7 @@
       return Boolean(target?.matches?.('[role="menuitemcheckbox"][data-fast-mode-enabled]'));
     }
     if (mutation.type !== 'childList') return false;
-    const structural = 'main, aside, .composer-surface-chrome, textarea, [contenteditable="true"], [role="textbox"], [role="main"], [data-testid="home-icon"], [role="menu"], [role="dialog"], [role="menuitemcheckbox"][data-fast-mode-enabled]';
+    const structural = 'main, aside, header[data-app-shell-titlebar], [data-app-shell-main-pane], [class*="ComposerLayoutRoot-"], .composer-surface-chrome, textarea, [contenteditable="true"], [role="textbox"], [role="main"], [data-testid="home-icon"], [role="menu"], [role="dialog"], [role="menuitemcheckbox"][data-fast-mode-enabled]';
     for (const node of [...(mutation.addedNodes || []), ...(mutation.removedNodes || [])]) {
       if (node.nodeType !== 1 || node.id === 'codex-dream-skin-chrome') continue;
       if (node.matches(structural) || node.querySelector(structural)) return true;
@@ -197,6 +197,9 @@
       const className = String(icon.getAttribute?.("class") ?? "");
       const supportedFastClass = className.includes("ModelPickerTriggerInlineFastIcon") ||
         className.includes("ModelPickerTriggerInlineModeIcon");
+      if (icon.hasAttribute?.("data-daybreak-indicator")) return false;
+      if (result.node.hasAttribute?.("data-selected-reasoning-effort") &&
+          !icon.querySelector?.('path[fill="currentColor"][d^="M11.9125 21.4125"]')) return false;
       return supportedFastClass && icon.getAttribute?.("viewBox") === "0 0 24 24" &&
         Boolean(icon.querySelector?.('path[fill="currentColor"]'));
     });

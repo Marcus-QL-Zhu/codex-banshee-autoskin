@@ -69,6 +69,10 @@ test("legacy image themes coexist with the schema-v2 Banshee manifest", () => {
 
 test("Banshee selectors are pack-scoped and its motion/accessibility fallbacks exist", () => {
   const css = read("styles/banshee/style.css");
+  assert.ok(css.includes("header[data-dream-integrated-bar]"));
+  assert.ok(css.includes("[data-anchor-positioning][data-placement]"));
+  assert.ok(css.includes('[fill="#0285ff" i] {\n  fill:#f0c56f !important;'));
+  assert.ok(css.includes('.divide-y .button-toolbar {\n  color:#fff !important;'));
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const check = (block) => {
     for (const rule of extractTopLevelRules(block)) {
@@ -217,7 +221,7 @@ test("legacy Dream structure is isolated behind its own pack class", () => {
 
 test("renderer supports artless switching, pack cleanup, neutral chrome, and one epoch", () => {
   const source = read("assets/renderer-inject.js");
-  assert.match(source, /const STYLE_VERSION = "62"/);
+  assert.match(source, /const STYLE_VERSION = "66"/);
   assert.match(source, /THEME_ART_MODES/);
   assert.match(source, /bansheeRuntime\.artVariables/);
   assert.match(source, /cls\.startsWith\("dream-pack-"\)/);

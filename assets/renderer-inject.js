@@ -9,7 +9,7 @@
   const INJECTION_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const LAYOUT_STORAGE_KEY = "codex-dream-skin.layout";
   const THEME_STORAGE_KEY = "codex-dream-skin.theme";
-  const STYLE_VERSION = "62";
+  const STYLE_VERSION = "66";
   window.__CODEX_BANSHEE_LIGHTS__?.cleanup();
   const LAYOUTS = new Set(["banner", "fullscreen"]);
   // Sidebar "new task" row gets a marker class so the structure CSS can restyle
@@ -31,6 +31,7 @@
     'data-dream-owner', 'data-dream-surface', 'data-dream-capability',
     'data-dream-status-dot', 'data-dream-sidebar-crown-controls',
     'data-dream-sidebar-rail', 'data-dream-sidebar-navigation',
+    'data-dream-integrated-bar',
     'data-dream-modern-thread-header',
     'data-dream-split-panel',
     'data-dream-composer-host', 'data-dream-composer-context',
@@ -141,7 +142,7 @@
   const FRAME_SCALE_Y = 864 / 941;
   const frameSources = new WeakMap();
   const fitBansheeFrame = (svg, width, height) => {
-    if (!svg) return;
+    if (!svg || width < 1 || height < 1) return;
     let source = frameSources.get(svg);
     if (!source) {
       source = {
@@ -158,25 +159,29 @@
     if (source.width === width && source.height === height) return;
     source.width = width;
     source.height = height;
-    const fixedWidth = (226 * 2 + 441) * FRAME_SCALE_X;
+    // Keep both bevels at the same scale. On a split or short workspace,
+    // reduce the shoulders together so their diagonals clear the transcript.
+    const detail = Math.min(1, Math.max(.48, (width - 690) / 460), width / 540, height / 480);
+    const sx = FRAME_SCALE_X * detail, sy = FRAME_SCALE_Y * detail;
+    const fixedWidth = (226 * 2 + 441) * sx;
     const compact = width < fixedWidth + 16;
     const x = (value, sourceY = 0) => {
       // One x scale for every height preserves vertical, constant-width rails
       // and the authored relationship between the upper and lower bevels.
-      const scale = FRAME_SCALE_X;
+      const scale = sx;
       if (value <= 226) return value * scale;
       if (value >= 1035) return width - (1261 - value) * scale;
       if (compact) return 226 * scale + (value - 226) / 809 * (width - 452 * scale);
       const gap = (width - fixedWidth) / 2;
       if (sourceY > 214) return 226 * scale + (value - 226) / 809 * (width - 452 * scale);
       if (value < 410) return 226 * scale + (value - 226) / 184 * gap;
-      if (value <= 851) return width / 2 + (value - 630.5) * FRAME_SCALE_X;
-      return width / 2 + 220.5 * FRAME_SCALE_X + (value - 851) / 184 * gap;
+      if (value <= 851) return width / 2 + (value - 630.5) * sx;
+      return width / 2 + 220.5 * sx + (value - 851) / 184 * gap;
     };
     const y = value => {
-      if (value <= 214) return value * FRAME_SCALE_Y;
-      if (value >= 698) return height - (941 - value) * FRAME_SCALE_Y;
-      return 214 * FRAME_SCALE_Y + (value - 214) / 484 * (height - 457 * FRAME_SCALE_Y);
+      if (value <= 214) return value * sy;
+      if (value >= 698) return height - (941 - value) * sy;
+      return 214 * sy + (value - 214) / 484 * (height - 457 * sy);
     };
     const set = (node, name, value) => {
       const text = String(value);
@@ -234,6 +239,7 @@
   if (previous?.fastObserver) previous.fastObserver.disconnect();
   if (previous?.fastPopupClickListener) document.removeEventListener('click', previous.fastPopupClickListener, true);
   if (previous?.windowResizeListener) window.removeEventListener('resize', previous.windowResizeListener);
+  previous?.cancelResize?.();
   if (previous?.timer) clearInterval(previous.timer);
   previous?.scheduler?.cancel?.();
   previous?.restoreOwned?.();
@@ -315,6 +321,7 @@
   let shellDirty = true;
   let headerGeometryRule = null;
   let observedViewport = null;
+  let observedTitleBar = null;
   const controlSignature = (node) => node ? [
     node.getAttribute('aria-label'), node.getAttribute('aria-pressed'),
     node.getAttribute('aria-checked'), node.getAttribute('data-fast-mode-enabled'),
@@ -479,10 +486,11 @@
       (node) => ({ stableClass: node.classList.contains('app-shell-left-panel'), rendered: isRenderedSurface(node) })
     );
     const allMainCandidates = [...document.querySelectorAll('main')];
-    const sidebarProbe = document.querySelector('aside.app-shell-left-panel');
+    const sidebarProbe = sideResult.node;
     const sidebarProbeBox = sidebarProbe?.getBoundingClientRect() ?? null;
     const mainResult = bansheeRuntime.adaptiveRelocateCandidate(
-      allMainCandidates.filter((node) => node.classList.contains('main-surface')),
+      allMainCandidates.filter((node) => isRenderedSurface(node) &&
+        (node.classList.contains('main-surface') || node.matches('[data-app-shell-main-surface="default"]'))),
       allMainCandidates,
       (node) => {
         const rect = node.getBoundingClientRect();
@@ -520,7 +528,11 @@
       return candidates;
     }))];
     const composerResult = bansheeRuntime.adaptiveRelocateCandidate(
-      [...document.querySelectorAll('.composer-surface-chrome')],
+      [...document.querySelectorAll('.composer-surface-chrome, [class*="ComposerLayoutRoot-"]')]
+        .filter(node => mainResult.node?.contains(node) && isRenderedSurface(node) &&
+          composerEditors.some(editor => node.contains(editor)) && node.querySelector('button'))
+        .filter(node => node.classList.contains('composer-surface-chrome') ||
+          (node.querySelector('[data-composer-body]') && !node.querySelector('.composer-surface-chrome [contenteditable="true"]'))),
       composerFallbackCandidates,
       (node) => {
         const rect = node.getBoundingClientRect();
@@ -541,11 +553,11 @@
       { minimumScore: .72, minimumMargin: .12, minimumSignals: 5 }
     );
     const cardsResult = bansheeRuntime.classifyCandidates(
-      [...document.querySelectorAll(".group\\/home-suggestions")],
+      [...document.querySelectorAll(".group\\/home-suggestions")].filter(isRenderedSurface),
       (node) => ({ buttons: node.querySelectorAll('button').length > 0, inHome: Boolean(node.closest('[role="main"]')) })
     );
     const threadHeaderCandidates = mainResult.node
-      ? [...mainResult.node.querySelectorAll(':scope > header')]
+      ? [...mainResult.node.querySelectorAll(':scope > header:not([data-app-shell-titlebar])')]
       : [];
     const threadHeaderResult = bansheeRuntime.adaptiveRelocateCandidate(
       threadHeaderCandidates.filter((node) => node.classList.contains('app-header-tint')),
@@ -601,7 +613,10 @@
       contextWrapper.firstElementChild?.getBoundingClientRect().width > 0
         ? contextWrapper.firstElementChild
         : null;
-    const requiredResults = [sideResult, mainResult, composerResult];
+    const collapsedSidebar = !sideResult.node && mainResult.node?.matches('[data-app-shell-main-surface="default"]') &&
+      [...document.querySelectorAll('button[data-app-shell-sidebar-trigger="true"][aria-expanded="false"]')].filter(isRenderedSurface).length === 1;
+    const requiredResults = [mainResult, composerResult];
+    if (!collapsedSidebar) requiredResults.push(sideResult);
     if (home && hasHomeSuggestionRail) requiredResults.push(cardsResult);
     const verifiedShell = requiredResults.every((result) => result.state === "verified") &&
       !window.__CODEX_DREAM_SKIN_PALETTE_ONLY__;
@@ -626,7 +641,7 @@
     const bansheeActive = (THEME_PACKS[activeTheme] ?? "dream") === "banshee" && verifiedShell;
     // Inactive cached chats retain composer controls. Only live controls can
     // participate in capability identity/parity or determine the Fast palette.
-    const buttons = bansheeActive ? [...document.querySelectorAll("button")].filter(isRenderedSurface) : [];
+    const buttons = bansheeActive ? [...composerResult.node.querySelectorAll("button")].filter(isRenderedSurface) : [];
     const classifyControl = (labels) => bansheeRuntime.classifyCandidates(buttons, (button) => {
       const label = (button.getAttribute("aria-label") || button.getAttribute("title") || "").trim();
       return [labels.has(label), Boolean(button.querySelector("svg"))];
@@ -635,10 +650,11 @@
     const fastModeResult = bansheeRuntime.classifyCandidates(buttons, (button) => {
       const label = (button.getAttribute("aria-label") || button.getAttribute("title") || "").trim();
       const dedicatedFastControl = FAST_MODE_LABELS.has(label);
-      const nativeModelTrigger = button.getAttribute("data-codex-intelligence-trigger") === "true" &&
-        button.getAttribute("data-composer-navigation-target") === "reasoning";
-      return [dedicatedFastControl || nativeModelTrigger, Boolean(button.querySelector("svg")),
-        dedicatedFastControl ? button.hasAttribute("aria-pressed") : nativeModelTrigger];
+      const nativeModelTrigger = button.getAttribute("data-composer-navigation-target") === "reasoning" &&
+        (button.getAttribute("data-codex-intelligence-trigger") === "true" ||
+          (button.hasAttribute("data-selected-reasoning-effort") && button.hasAttribute("data-state")));
+      return [nativeModelTrigger || (dedicatedFastControl && button.hasAttribute("aria-pressed")),
+        Boolean(button.querySelector("svg"))];
     });
     const fastPopupResult = bansheeRuntime.classifyCandidates(
       [...document.querySelectorAll('[role="menuitemcheckbox"][data-fast-mode-enabled]')].filter(isRenderedSurface),
@@ -653,7 +669,7 @@
           attributes: true,
           childList: true,
           subtree: true,
-          attributeFilter: ['aria-pressed', 'class', 'viewBox', 'fill', 'data-fast-mode-enabled', 'data-fast-mode'],
+          attributeFilter: ['aria-pressed', 'class', 'viewBox', 'fill', 'd', 'data-daybreak-indicator', 'data-selected-reasoning-effort', 'data-fast-mode-enabled', 'data-fast-mode'],
         });
       }
     }
@@ -671,6 +687,7 @@
       root.removeAttribute("data-dream-fast");
       restoreOwned();
     }
+    const nativeHomeBox = bansheeActive && composerHost ? composerResult.node.getBoundingClientRect() : null;
     const activationBaselines = new Map();
     for (const [key, result] of [["microphone", microphoneResult], ["fast-mode", fastModeResult]]) {
       if (result.state === "verified") {
@@ -708,6 +725,18 @@
       restoreOwned();
     }
 
+    // The approved home layout widens the input plate and collapses the
+    // suggestion rail. Compare the same native controls against their own
+    // bottom corner, retaining the original size, identity and hit tests.
+    if (nativeHomeBox) {
+      const themed = composerResult.node.getBoundingClientRect();
+      for (const baseline of activationBaselines.values()) {
+        const [x, y, width] = baseline.rect;
+        const edge = x + width / 2 < nativeHomeBox.left + nativeHomeBox.width / 2 ? 'left' : 'right';
+        baseline.rect[0] = x + Math.round(themed[edge] - nativeHomeBox[edge]);
+        baseline.rect[1] = y + Math.round(themed.bottom - nativeHomeBox.bottom);
+      }
+    }
     const microphoneParity = microphoneResult.node && activationBaselines.has("microphone")
       ? bansheeRuntime.compareControl(activationBaselines.get("microphone"), microphoneResult.node, styleForControl, hitTestControl,
         { compareState: true, compareRect: true, minimumHitSize: 24 })
@@ -899,15 +928,46 @@
     chrome.setAttribute("role", "presentation");
     chrome.setAttribute("inert", "");
     syncThemeMeta();
-    const shellBox = shellMain.getBoundingClientRect();
+    const mainBox = shellMain.getBoundingClientRect();
+    // The current Windows titlebar can float over the main surface. Keep its
+    // native drag area, tabs and menu above the armor without moving controls.
+    const titleBars = bansheeActive && shellMain.hasAttribute('data-app-shell-main-surface')
+      ? [...document.querySelectorAll('header[data-app-shell-titlebar="true"]')]
+        .filter(bar => isRenderedSurface(bar) && bar.querySelector('[data-app-shell-main-titlebar="true"]'))
+      : [];
+    const titleBar = titleBars.length === 1 ? titleBars[0] : null;
+    if (resizeObserver && observedTitleBar !== titleBar) {
+      if (observedTitleBar) resizeObserver.unobserve(observedTitleBar);
+      if (titleBar) resizeObserver.observe(titleBar);
+      observedTitleBar = titleBar;
+    }
+    const titleBox = titleBar?.getBoundingClientRect();
+    const integrated = titleBox && verifiedShell && !home && !modernThreadHeader &&
+      titleBar.hasAttribute('data-app-shell-application-menu-bar') &&
+      shellMain.querySelector('[data-app-shell-main-pane] [data-app-action-timeline-scroll]') &&
+      Math.abs(titleBox.top-mainBox.top)<3 && titleBox.height<=52;
+    if (integrated) {
+      for (const node of [titleBar,shellMain]) {
+        setOwnedAttribute(node, 'data-dream-integrated-bar', 'true');
+        setOwnedAttribute(node, 'data-dream-owner', INJECTION_ID);
+      }
+    }
+    const inset = !integrated && titleBox && titleBox.left < mainBox.left + 8 && titleBox.right > mainBox.left + mainBox.width * .5 &&
+      titleBox.top <= mainBox.top + 8 && titleBox.bottom > mainBox.top && titleBox.bottom <= mainBox.top + 100
+      ? titleBox.bottom - mainBox.top : 0;
+    const shellBox = {left:mainBox.left, right:mainBox.right, width:mainBox.width,
+      top:mainBox.top + inset, height:Math.max(1,mainBox.height - inset)};
     // A right panel lives inside the main surface; its width is not part of
     // the conversation armor. Only opt into split geometry when both native
     // pane boundaries are rendered and share the same workspace container.
-    const conversationViewport = shellMain.querySelector('[data-app-shell-main-content-layout]');
+    const conversationViewport = composerResult.node?.closest('[data-app-shell-main-pane="true"][data-app-shell-workspace-layout]') ??
+      shellMain.querySelector('[data-app-shell-main-content-layout]');
     const rightPane = conversationViewport?.parentElement?.querySelector(':scope > aside[data-app-shell-focus-area="right-panel"]');
     const viewportBox = conversationViewport?.getBoundingClientRect();
     const splitPanel = Boolean(bansheeActive && verifiedShell && rightPane &&
-      isRenderedSurface(rightPane) && viewportBox?.width > 0 &&
+      isRenderedSurface(rightPane) && !rightPane.matches('[inert], [aria-hidden="true"]') &&
+      viewportBox?.width > 0 && Math.abs(viewportBox.left - shellBox.left) <= 8 &&
+      rightPane.getBoundingClientRect().left >= viewportBox.right - 8 &&
       viewportBox.right < shellBox.right - 24);
     if (splitPanel) {
       for (const node of [shellMain, modernThreadHeader?.closest('header')].filter(Boolean)) {
@@ -921,6 +981,11 @@
       observedViewport = conversationViewport;
     }
     const armorWidth = splitPanel ? viewportBox.right - shellBox.left : shellBox.width;
+    // Small shoulders cannot clear a full-size toolbar. Drop the beveled
+    // edge below the glyphs and keep the native hit targets intact.
+    const shoulderOffset = integrated && (armorWidth < 1150 || shellBox.height < 480) ? 34 : 0;
+    shellBox.top += shoulderOffset;
+    shellBox.height = Math.max(1, shellBox.height - shoulderOffset);
     chrome.style.left = `${Math.round(shellBox.left)}px`;
     chrome.style.top = `${Math.round(shellBox.top)}px`;
     chrome.style.width = `${Math.round(armorWidth)}px`;
@@ -934,6 +999,10 @@
       headerGeometryRule = style.sheet.cssRules[index];
     }
     const headerTop = Math.min(12, Math.max(0, 31 * FRAME_SCALE_Y - 16));
+    const armorDetail = Math.min(1, Math.max(.48,(armorWidth-690)/460),armorWidth/540,shellBox.height/480);
+    for (const [key, size] of [['top', 71*FRAME_SCALE_Y], ['x',48*FRAME_SCALE_X], ['bottom',51*FRAME_SCALE_Y]]) {
+      headerGeometryRule.style.setProperty('--dream-safe-'+key, Math.ceil(size*armorDetail+5+(key==='top'?shoulderOffset:0))+'px');
+    }
     headerGeometryRule.style.setProperty('--dream-header-top', `${headerTop.toFixed(2)}px`);
     headerGeometryRule.style.setProperty('--dream-conversation-width', `${armorWidth.toFixed(2)}px`);
     headerGeometryRule.style.setProperty('--dream-title-width', `${(1413 * .17 - 16).toFixed(2)}px`);
@@ -961,16 +1030,17 @@
       composerOccluder?.setAttribute("height", "0");
     }
     chrome.classList.toggle("dream-home-shell", Boolean(home));
-    if ((THEME_PACKS[activeTheme] ?? "dream") === "banshee" && verifiedShell) {
+    if (bansheeActive && !window.__CODEX_BANSHEE_LIGHTS__) {
       for (const animation of document.getAnimations()) {
         if (!bansheeRuntime.isBansheeWaveAnimation(animation)) continue;
         if (animation.startTime !== waveEpoch) animation.startTime = waveEpoch;
       }
     }
     if (bansheeActive) {
+      window.__CODEX_BANSHEE_LIGHTS__?.rebuild();
       ensureBansheeLights();
       const controls = [microphoneResult.node, fastModeResult.node].filter(Boolean);
-      const nodes = [sidePanel, sidebarRail, sidebarNavigation, modernThreadHeader, shellMain, composer, composerHost, composerContext, threadHeaderResult.node, ...controls].filter(Boolean);
+      const nodes = [sidePanel, titleBar, conversationViewport, sidebarRail, sidebarNavigation, modernThreadHeader, shellMain, composer, composerHost, composerContext, threadHeaderResult.node, ...controls].filter(Boolean);
       reconcileCache = {
         route: location.href, theme: activeTheme, layout: activeLayout,
         sidebar: sidePanel, composer, controls,
@@ -1014,6 +1084,7 @@
       document.removeEventListener("click", state.fastPopupClickListener, true);
     }
     if (state?.windowResizeListener) window.removeEventListener('resize', state.windowResizeListener);
+    state?.cancelResize?.();
     if (state?.timer) clearInterval(state.timer);
     state?.scheduler?.cancel?.();
     for (const assets of Object.values(state?.artUrls || {})) {
@@ -1050,7 +1121,24 @@
   let observedComposer = null;
   // Geometry must not wait behind the trailing mutation debounce: streaming
   // content can keep resetting it while the window is being resized.
-  const reconcileResize = () => ensure(true);
+  let resizeTimer = 0;
+  const cancelResize = () => {
+    clearTimeout(resizeTimer);
+    document.removeEventListener('visibilitychange', refreshVisible);
+  };
+  const refreshVisible = () => {
+    if (!document.hidden) { clearTimeout(resizeTimer); ensure(true); }
+  };
+  document.addEventListener('visibilitychange',refreshVisible);
+  const reconcileResize = () => {
+    clearTimeout(resizeTimer);
+    if (document.hidden) {
+      if (observedShell && observedShell.getBoundingClientRect().width > 0) ensure(true);
+      return;
+    }
+    // Coalesce the native window, main pane and composer resize notifications.
+    resizeTimer = setTimeout(() => ensure(true), 72);
+  };
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(reconcileResize) : null;
   let observedFastNode = null;
   const windowResizeListener = reconcileResize;
@@ -1059,7 +1147,17 @@
   const observer = new MutationObserver((mutations) => {
     metrics.mutationBatches += 1;
     for (const mutation of mutations) metrics.addedNodes += mutation.addedNodes?.length ?? 0;
-    if (!cacheIsCurrent() || mutations.some((mutation) => bansheeRuntime.mutationAffectsShell(mutation, reconcileCache))) {
+    if (reconcileCache && !shellDirty && reconcileCache.route === location.href &&
+        mutations.every(m => m.target?.closest?.('#codex-dream-skin-chrome'))) {
+      metrics.ignoredMutationBatches += 1;
+      return;
+    }
+    // Native activity counters and timers update independently of shell geometry.
+    // Keep them out of the full remove / measure / reapply pass.
+    if (!cacheIsCurrent() || mutations.some((mutation) => {
+      if (mutation.target?.closest?.('[data-app-action-sidebar-thread-row], [data-app-action-sidebar-project-row]')) return false;
+      return bansheeRuntime.mutationAffectsShell(mutation, reconcileCache);
+    })) {
       scheduleEnsure();
     } else {
       metrics.ignoredMutationBatches += 1;
@@ -1072,7 +1170,17 @@
     attributeFilter: ["aria-pressed", "aria-checked", "data-fast-mode-enabled", "data-fast-mode"],
   });
   const timer = setInterval(() => {
-    if (reconcileCache && statusSignature(reconcileCache.sidebar) !== reconcileCache.status) shellDirty = true;
+    if (document.hidden) return;
+    if (reconcileCache?.sidebar && statusSignature(reconcileCache.sidebar) !== reconcileCache.status) {
+      const sidebar = reconcileCache.sidebar;
+      for (const dot of sidebar.querySelectorAll('[data-app-action-sidebar-thread-row] .rounded-full, [data-dream-status-dot]')) {
+        dot.removeAttribute('data-dream-status-dot');
+        if (bansheeRuntime.isIdleCompletedStatusDot(dot, node => getComputedStyle(node))) {
+          dot.setAttribute('data-dream-status-dot', 'idle-completed');
+        }
+      }
+      reconcileCache.status = statusSignature(sidebar);
+    }
     ensure(false);
   }, 5000);
   window[STATE_KEY] = {
@@ -1083,6 +1191,7 @@
     scheduler,
     fastPopupClickListener,
     windowResizeListener,
+    cancelResize,
     metrics,
     resizeObserver,
     fastObserver,
