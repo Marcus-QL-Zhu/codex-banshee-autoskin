@@ -2,13 +2,15 @@
 
 ## Codex 自动换肤 · 报丧女妖装甲外壳
 
+![Banshee standby screen · 报丧女妖待机画面](docs/banshee-standby.png)
+
 **A reversible, native-preserving armored theme engine for the Windows Codex desktop app.**
 
 **一个安全可逆、完整保留原生功能的 Windows Codex 装甲主题引擎。**
 
-Codex AutoSkin applies an independent Banshee-inspired visual system to the official Codex renderer through a local Chrome DevTools Protocol connection. It does not modify `ChatGPT.exe`, `app.asar`, or files inside `WindowsApps`; native controls, account data, accessibility behavior, and Codex features remain owned by the original application. The included armored shell combines blue-black plates, chamfered seams, recessed cavities, synchronized energy pulses, and a Fast-mode awakening palette—without using character, mobile-suit, insignia, or official franchise artwork.
+Codex AutoSkin applies an independent Banshee-inspired visual system to the official Codex renderer through a local Chrome DevTools Protocol connection. It does not modify `ChatGPT.exe`, `app.asar`, or files inside `WindowsApps`; native controls, account data, accessibility behavior, and Codex features remain owned by the original application. The included armored shell combines blue-black plates, chamfered seams, recessed cavities, synchronized energy pulses, and a Fast-mode awakening palette.
 
-Codex AutoSkin 通过本地 Chrome DevTools Protocol 连接，为官方 Codex 渲染器加载一套独立的“报丧女妖”设计语言外壳。它不会修改 `ChatGPT.exe`、`app.asar` 或 `WindowsApps` 中的官方文件，并保留原生控件、账号数据、无障碍行为及全部 Codex 功能。内置装甲主题由深蓝黑装甲面、斜切接缝、镂空结构、同步能量脉冲和 Fast 觉醒配色组成，同时不使用角色、机体、徽章或官方作品素材。
+Codex AutoSkin 通过本地 Chrome DevTools Protocol 连接，为官方 Codex 渲染器加载一套独立的“报丧女妖”设计语言外壳。它不会修改 `ChatGPT.exe`、`app.asar` 或 `WindowsApps` 中的官方文件，并保留原生控件、账号数据、无障碍行为及全部 Codex 功能。内置装甲主题由深蓝黑装甲面、斜切接缝、镂空结构、同步能量脉冲和 Fast 觉醒配色组成。
 
 ## Preview / 效果预览
 
@@ -46,9 +48,9 @@ Codex AutoSkin 通过本地 Chrome DevTools Protocol 连接，为官方 Codex �
 
 ## Banshee pack details / 报丧女妖主题说明
 
-This fork adds an artless dark structural pack while preserving the official Codex renderer and native controls. It uses abstract blue-black armor planes, cut panel seams, recessed structures, and one synchronized 20-second gold energy cycle. It contains no character, machine, emblem, or official franchise artwork. The engine-extension requirements and acceptance gates are documented in [BANSHEE-SPEC.md](BANSHEE-SPEC.md).
+This fork adds a dark armor theme while preserving the official Codex renderer and native controls. It uses abstract blue-black armor planes, cut panel seams, recessed structures, and one synchronized 20-second gold energy cycle. The standby screen uses line art from the [Mobile Suit Gundam UC Original Soundtrack 3 cover](https://www.sonymusic.co.jp/artist/sawanohiroyuki/discography/SMCL-264). The engine-extension requirements and acceptance gates are documented in [BANSHEE-SPEC.md](BANSHEE-SPEC.md).
 
-本分支在完整保留官方 Codex 渲染器和原生控件的基础上，增加一套不依赖角色素材的深色装甲结构主题。视觉系统由深蓝黑装甲面、斜切接缝、镂空结构和统一的 20 秒能量循环构成，不包含角色、机体、徽章或官方作品素材。引擎扩展要求与验收门槛详见 [BANSHEE-SPEC.md](BANSHEE-SPEC.md)。
+本分支在完整保留官方 Codex 渲染器和原生控件的基础上，增加一套深色装甲主题。视觉系统由深蓝黑装甲面、斜切接缝、镂空结构和统一的 20 秒能量循环构成。待机画面的机体线稿取自[《机动战士高达 UC》原声集 3 封面](https://www.sonymusic.co.jp/artist/sawanohiroyuki/discography/SMCL-264)。引擎扩展要求与验收门槛详见 [BANSHEE-SPEC.md](BANSHEE-SPEC.md)。
 
 To switch back to this pack explicitly / 如需显式切回本主题：
 
