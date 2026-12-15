@@ -225,7 +225,7 @@ test("legacy Dream structure is isolated behind its own pack class", () => {
 
 test("renderer supports artless switching, pack cleanup, neutral chrome, and one epoch", () => {
   const source = read("assets/renderer-inject.js");
-  assert.match(source, /const STYLE_VERSION = "73"/);
+  assert.match(source, /const STYLE_VERSION = "74"/);
   assert.match(source, /THEME_ART_MODES/);
   assert.match(source, /bansheeRuntime\.artVariables/);
   assert.match(source, /cls\.startsWith\("dream-pack-"\)/);
@@ -673,8 +673,8 @@ test("thread unread indicators use amber without changing other status colors", 
 
 test("standby artwork stays on home and instruments follow native values", () => {
   const css = read("styles/banshee/style.css");
-  assert.ok(css.includes('.dream-home [data-testid="home-icon"]::before'));
-  assert.ok(css.includes("mask-mode:luminance"));
+  assert.ok(css.includes('.dream-home-shell::before'));
+  assert.ok(css.includes("mask-mode:luminance,alpha"));
   assert.ok(css.includes('button[aria-current="true"]::after'));
   assert.ok(css.includes("button:nth-child(5n+1)"));
   assert.ok(css.includes('[data-model-picker-power-slider] [class*="Track-"]'));

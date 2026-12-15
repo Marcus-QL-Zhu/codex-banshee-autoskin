@@ -9,7 +9,7 @@
   const INJECTION_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const LAYOUT_STORAGE_KEY = "codex-dream-skin.layout";
   const THEME_STORAGE_KEY = "codex-dream-skin.theme";
-  const STYLE_VERSION = "73";
+  const STYLE_VERSION = "74";
   window.__CODEX_BANSHEE_LIGHTS__?.cleanup();
   const LAYOUTS = new Set(["banner", "fullscreen"]);
   // Sidebar "new task" row gets a marker class so the structure CSS can restyle
@@ -140,6 +140,79 @@
   // Only the two horizontal bridges and the long vertical rails stretch.
   const FRAME_SCALE_X = 1413 / 1261;
   const FRAME_SCALE_Y = 864 / 941;
+  // Keep a single native keyboard/preview rail. The reflected pointer surface
+  // forwards clicks and wheel events without cloning message text or IDs.
+  window[STATE_KEY]?.disposeRail?.();
+  let railBinding;
+  const disposeRail = () => {
+    railBinding?.dispose();
+    railBinding = null;
+  };
+  const bindRail = list => {
+    if (railBinding?.list === list) return;
+    disposeRail();
+    if (!list) return;
+    const mirror = document.createElement("div");
+    mirror.className = "dream-rail-mirror";
+    mirror.setAttribute("aria-hidden", "true");
+    const marks = document.createElement("div");
+    mirror.append(marks);
+    list.parentElement.append(mirror);
+    let buttons = [], current, frame;
+    const sync = () => { mirror.scrollTop = list.scrollTop; };
+    const update = () => {
+      const active = list.querySelector('button[aria-current="true"]');
+      const index = buttons.indexOf(active);
+      const prev = marks.querySelector('[aria-current]');
+      prev?.removeAttribute("aria-current");
+      marks.children[index]?.setAttribute("aria-current","true");
+      if (active && (current !== active || list.scrollHeight > list.clientHeight)) {
+        const y = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        if (y < 0) list.scrollTop += y;
+        else if (y + active.offsetHeight > list.clientHeight)
+          list.scrollTop += y + active.offsetHeight - list.clientHeight;
+      }
+      current = active;
+      sync();
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    const rebuild = () => {
+      buttons = [...list.querySelectorAll("button")];
+      marks.replaceChildren(...buttons.map((_,i) => {
+        const tick = document.createElement("i");
+        tick.dataset.index = String(i);
+        return tick;
+      }));
+      schedule();
+    };
+    const observer = new MutationObserver(records => {
+      if (records.some(r => r.type === 'childList')) rebuild();
+      else schedule();
+    });
+    observer.observe(list,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});
+    const resize = new ResizeObserver(schedule);
+    resize.observe(list);
+    mirror.addEventListener('click', e => buttons[e.target.dataset.index]?.click());
+    mirror.addEventListener('wheel', e => {
+      if (e.ctrlKey || !e.deltaY || list.scrollHeight <= list.clientHeight) return;
+      e.preventDefault();
+      list.scrollTop += e.deltaY * (e.deltaMode === 1 ? 10 : e.deltaMode === 2 ? list.clientHeight : 1);
+    },{passive:false});
+    list.addEventListener('scroll',sync,{passive:true});
+    railBinding = {list,dispose() {
+      observer.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      list.removeEventListener('scroll',sync);
+      mirror.remove();
+    }};
+    rebuild();
+  };
+
+
   const frameSources = new WeakMap();
   const fitBansheeFrame = (svg, width, height) => {
     if (!svg || width < 1 || height < 1) return;
@@ -721,6 +794,7 @@
         setOwnedAttribute(composerContext, "data-dream-owner", INJECTION_ID);
       }
     } else {
+      disposeRail();
       root.removeAttribute("data-dream-pack-ready");
       restoreOwned();
     }
@@ -1011,6 +1085,16 @@
     // Its live verified rectangle occludes the still-continuous footer rail, so
     // the composer reads as a foreground plate rather than a hard-coded gap.
     const composer = composerResult.node;
+    const rail = integrated && !matchMedia('(forced-colors: active)').matches ?
+      conversationViewport?.querySelector('nav > [data-thread-user-message-navigation-rail-list]') : null;
+    if (rail) {
+      const scale = FRAME_SCALE_Y * armorDetail;
+      const top = 207 * scale;
+      const safe = Math.ceil(71 * scale + 5);
+      headerGeometryRule.style.setProperty('--dream-rail-top', Math.round(top - safe - 1) + 'px');
+      headerGeometryRule.style.setProperty('--dream-rail-height', Math.max(10, Math.round(shellBox.height - (207 + 241) * scale)) + 'px');
+    }
+    bindRail(rail);
     const composerOccluder = chrome.querySelector(".dream-banshee-composer-occluder");
     if (composer) {
       const composerBox = composer.getBoundingClientRect();
@@ -1052,6 +1136,7 @@
   };
 
   const cleanup = () => {
+    disposeRail();
     window.__CODEX_DREAM_SKIN_DISABLED__ = true;
     window.__CODEX_BANSHEE_LIGHTS__?.cleanup();
     const rootElement = document.documentElement;
@@ -1154,6 +1239,12 @@
     }
     // Native activity counters and timers update independently of shell geometry.
     // Keep them out of the full remove / measure / reapply pass.
+    // The rail can mount after the timeline when history finishes loading.
+    if (railBinding ? !railBinding.list.isConnected : mutations.some(m =>
+        [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('[data-thread-user-message-navigation-rail-list]') ||
+          (n.matches("nav") && n.querySelector('[data-thread-user-message-navigation-rail-list]')))))) {
+      scheduleEnsure();
+    }
     if (!cacheIsCurrent() || mutations.some((mutation) => {
       if (mutation.target?.closest?.('[data-app-action-sidebar-thread-row], [data-app-action-sidebar-project-row]')) return false;
       return bansheeRuntime.mutationAffectsShell(mutation, reconcileCache);
@@ -1192,6 +1283,7 @@
     fastPopupClickListener,
     windowResizeListener,
     cancelResize,
+    disposeRail,
     metrics,
     resizeObserver,
     fastObserver,
