@@ -1266,18 +1266,43 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #co
   opacity:.16;
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell::after {
-  content:"RX-0   /   02     \00b7     BANSHEE";
+  content:"RX-0   02   BANSHEE";
   position:absolute;
-  top:calc(var(--dream-composer-top) - 82px);
-  left:50%;
-  transform:translateX(-50%);
-  padding:5px 24px;
-  color:var(--dream-banshee-energy-active);
-  font:600 11px/16px Consolas,monospace;
-  letter-spacing:.22em;
+  left:clamp(32px,6.4%,100px);
+  top:calc((var(--dream-composer-top) - 36px) / 2 + 26px);
+  transform:translateY(-50%) rotate(180deg);
+  writing-mode:vertical-rl;
+  font:500 clamp(9px,calc(var(--dream-conversation-width) * .008),12px)/1 Consolas,monospace;
+  letter-spacing:.24em;
   white-space:pre;
-  background:linear-gradient(90deg,transparent,#091322 14% 86%,transparent);
-  border-block:1px solid #a080484d;
+  color:rgba(153,179,209,.57);
+  padding-block:0;
+  padding-inline-end:clamp(28px,5vh,52px);
+  background:linear-gradient(#987845,#987845) center bottom / 1px clamp(18px,3.6vh,38px) no-repeat;
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell .dream-hull-number {
+  position:absolute;
+  right:clamp(38px,8.5%,158px);
+  top:calc(var(--dream-composer-top) - 104px);
+  transform:translateY(-100%);
+  text-align:right;
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell .dream-hull-number::before {
+  content:"02";
+  display:block;
+  font:italic 700 min(16vh,calc(var(--dream-conversation-width) * .108))/1 Arial,sans-serif;
+  letter-spacing:-.06em;
+  color:transparent;
+  -webkit-text-stroke:1px rgba(143,173,209,.18);
+}
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell .dream-hull-number::after {
+  content:"RX-0";
+  font:500 10px/1 Consolas,monospace;
+  letter-spacing:.38em;
+  color:rgba(153,179,209,.52);
+}
+@media (max-height:540px) {
+  html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell::after, html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell .dream-hull-number {display:none}
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] nav:has(> [data-thread-user-message-navigation-rail-list]) {
   top:var(--dream-rail-top) !important;

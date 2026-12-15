@@ -225,7 +225,7 @@ test("legacy Dream structure is isolated behind its own pack class", () => {
 
 test("renderer supports artless switching, pack cleanup, neutral chrome, and one epoch", () => {
   const source = read("assets/renderer-inject.js");
-  assert.match(source, /const STYLE_VERSION = "75"/);
+  assert.match(source, /const STYLE_VERSION = "76"/);
   assert.match(source, /THEME_ART_MODES/);
   assert.match(source, /bansheeRuntime\.artVariables/);
   assert.match(source, /cls\.startsWith\("dream-pack-"\)/);
@@ -683,4 +683,11 @@ test("standby artwork stays on home and instruments follow native values", () =>
   const cover = fs.readFileSync(path.join(root, "assets/banshee-ost3.jpg"));
   assert.equal(cover.readUInt16BE(), 0xffd8);
   assert.ok(cover.length < 512 * 1024);
+});
+
+test("standby hull markings stay inside the home chrome", () => {
+  const css = read("styles/banshee/style.css");
+  assert.ok(css.includes('.dream-home-shell .dream-hull-number::before'));
+  assert.ok(css.includes('writing-mode:vertical-rl'));
+  assert.ok(read('assets/renderer-inject.js').includes('class="dream-hull-number" aria-hidden="true"'));
 });

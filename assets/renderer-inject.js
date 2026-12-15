@@ -9,7 +9,7 @@
   const INJECTION_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const LAYOUT_STORAGE_KEY = "codex-dream-skin.layout";
   const THEME_STORAGE_KEY = "codex-dream-skin.theme";
-  const STYLE_VERSION = "75";
+  const STYLE_VERSION = "76";
   window.__CODEX_BANSHEE_LIGHTS__?.cleanup();
   const LAYOUTS = new Set(["banner", "fullscreen"]);
   // Sidebar "new task" row gets a marker class so the structure CSS can restyle
@@ -135,7 +135,8 @@
         <path class="dream-banshee-conduit-upper" d="M1090 6H1256"/>
       </g>
       </g>
-    </svg>`;
+    </svg>
+    <div class="dream-hull-number" aria-hidden="true"></div>`;
   // All ornaments share the afcbc77 full-size 1413 x 864 reference.
   // Only the two horizontal bridges and the long vertical rails stretch.
   const FRAME_SCALE_X = 1413 / 1261;
@@ -421,7 +422,7 @@
     const pack = THEME_PACKS[activeTheme] ?? "dream";
     if (!chrome) return;
     if (pack === "banshee") {
-      if (chrome.dataset.dreamPack !== "banshee") {
+      if (chrome.dataset.dreamPack !== "banshee" || !chrome.querySelector(".dream-hull-number")) {
         chrome.innerHTML = BANSHEE_CHROME_MARKUP;
       }
       chrome.dataset.dreamPack = "banshee";
