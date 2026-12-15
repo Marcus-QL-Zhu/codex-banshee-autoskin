@@ -1263,7 +1263,7 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #co
   mask-composite:intersect;
   mask-mode:luminance,alpha;
   background:linear-gradient(180deg,transparent 5%,#94b7df 15%,#d0e5ff 60%,#9cbadc 82%,transparent 99%);
-  opacity:.46;
+  opacity:.16;
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] #codex-dream-skin-chrome.dream-home-shell::after {
   content:"RX-0   /   02     \00b7     BANSHEE";
@@ -1328,14 +1328,14 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dr
   top:4px;
   height:2px;
   width:6px;
-  background:#94a9c766;
+  background:rgba(148,169,199,.17);
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [data-thread-user-message-navigation-rail-list] button:nth-child(5n+1):not(:hover):not(:focus-visible)::before,
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dream-rail-mirror i:nth-child(5n+1)::before,
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dream-rail-mirror i:hover::before,
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dream-rail-mirror i[aria-current]::before {
   width:13px;
-  background:#94a9c7;
+  background:rgba(148,169,199,.29);
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dream-rail-mirror i:hover::before,
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [data-thread-user-message-navigation-rail-list] button[aria-current="true"]:not(:hover):not(:focus-visible)::before,
@@ -1352,3 +1352,10 @@ html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dr
 }
 }
 html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [data-thread-user-message-navigation-rail-list] button[aria-current="true"]::after {top:1px}
+
+@media (forced-colors:none) {
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] main[data-dream-integrated-bar] [data-thread-user-message-navigation-rail-list] button[aria-current="true"]:not(:hover):not(:focus-visible),
+html.codex-dream-skin.dream-pack-banshee[data-dream-pack-ready="banshee-v1"] .dream-rail-mirror i[aria-current]:not(:hover) {
+  opacity:.6;
+}
+}
