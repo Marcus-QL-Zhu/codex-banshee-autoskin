@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Banshee · 待机方案对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:2vw;background:#060b13;color:#bccbe0;font:15px 'Microsoft YaHei',sans-serif}header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 20px}strong{margin-right:auto;font-weight:500;letter-spacing:.1em}button{background:#101b2c;color:#97abc4;border:1px solid #2a3a50;padding:8px 14px;border-radius:5px;cursor:pointer}button.on{color:#dcb46a;border-color:#997945}main{display:grid;grid-template-columns:1fr 1fr;gap:1.4vw}main.solo{grid-template-columns:1fr;max-width:1480px;margin:auto}article{min-width:0}h2{font-size:15px;font-weight:500;margin:0 0 10px;color:#c5d2e4}h2 b{color:#b89a66;font:14px Consolas;margin-right:12px}.scene{container-type:inline-size;position:relative;aspect-ratio:1.77;overflow:hidden;background:radial-gradient(ellipse at 26% 12%,#162135,transparent 65%),linear-gradient(140deg,#0d1625,#080e18);--dream-standby-art:url(../assets/banshee-ost3.jpg);--dream-composer-top:84%}
+.scene:before{
+  content:"";
+  position:absolute;
+  top:5%;
+  left:50%;
+  transform:translateX(-50%);
+  aspect-ratio:1.42;
+  max-width:95%;
+  height:calc(var(--dream-composer-top) - 5% - 34px);
+  mask:var(--dream-standby-art) center 54% / cover no-repeat,
+    linear-gradient(90deg,transparent,#000 16% 84%,transparent);
+  mask-composite:intersect;
+  mask-mode:luminance,alpha;
+  background:linear-gradient(180deg,transparent 5%,#94b7df 15%,#d0e5ff 60%,#9cbadc 82%,transparent 99%);
+  opacity:.16;
+}svg{position:absolute;inset:0;width:100%;height:100%}.input{position:absolute;top:79%;left:13%;width:74%;height:19%;border:1px solid #2b3c53;border-top:1px solid #8b713d;background:linear-gradient(135deg,#101e30,#080f19);clip-path:polygon(1% 0,99% 0,100% 8%,100% 93%,99% 100%,1% 100%,0 93%,0 8%);color:#647790;padding:1.1cqw;font-size:1cqw}.input:before{content:'＋   帮我批准';position:absolute;bottom:1cqw;color:#9baeca}.input:after{content:'GPT-6.3 Astra     ◉';position:absolute;bottom:1cqw;right:1.3cqw;color:#a3b4cb}
+.tag{position:absolute;font:1.1cqw Consolas;letter-spacing:.1em;color:#8295ae}.a{right:13.5%;top:75.4%;color:#788aa1;display:flex;align-items:center;gap:.7cqw}.a:before{content:'';width:2.5cqw;height:1px;background:#53617a}.a b{color:#ae9260;font-weight:400}.b{top:4.9%;left:50%;transform:translate(-50%,-50%);font-size:1cqw;color:#8190a4;letter-spacing:.26em}.c{left:7%;top:53%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;color:#6b809c;letter-spacing:.24em}.c:after{content:'';display:inline-block;height:3.6cqw;width:1px;background:#987845;margin-top:1cqw}.d{right:9%;top:52%;font:bold italic 11cqw/1 Arial;color:transparent;-webkit-text-stroke:1px #8aa5c82d;letter-spacing:-.06em}.d:after{content:'RX–0';display:block;font:1cqw Consolas;letter-spacing:.4em;color:#687994;text-align:right}.o{top:74%;left:50%;transform:translateX(-50%);background:#091322;border-block:1px solid #a080484d;padding:.4cqw 1.6cqw;font:bold .84cqw Consolas;color:#f0c56f;letter-spacing:.22em}article[hidden]{display:none}@media(max-width:750px){main{grid-template-columns:1fr}}
+</style><header><strong>BANSHEE　/　待机铭牌</strong></header><main></main>
+<template><section class="scene"><svg viewBox="0 0 1000 565" fill="none" stroke="#2e415b" stroke-width="1"><path d="M4 5H134L176 33H824L866 5H996V559H4Z"/><path fill="#090d16" d="M4 5H134L176 33H824L866 5H996V12H870L828 40H172L130 12H4Z"/><path fill="#0d0c11" d="M392 32H412L426 37H574L588 32H608L596 45H404Z"/><g id="edge"><path fill="#162236" d="M4 30H81L30 76V131L15 146V430L30 444V511L83 546H4Z"/><path fill="#090b11" d="M5 51L26 74V128L12 142V430L26 444V507L17 500V448L5 436V137L19 122V80L5 65Z"/><path d="M86 31L39 80V134L24 150V425L39 439V505L92 542H130"/><path stroke="#8d743f" d="M4 5H134"/></g><use href="#edge" transform="translate(1000 0) scale(-1 1)"/></svg><div class="input">随心输入</div></section></template>
+<script>
+let options=[['A','接缝蚀刻','RX-0 <b>02</b>'],['B','上沿暗刻','RX-0　/　02'],['C','侧梁喷码','RX-0　02　BANSHEE'],['D','轮廓舷号','02'],['N','纯线稿',''],['O','现版参考','RX-0　/　02　·　BANSHEE']];
+let main=document.querySelector('main'),header=document.querySelector('header');
+function show(k){main.classList.toggle('solo',k!=='总览');for(let a of main.children)a.hidden=k==='总览'?['O','N'].includes(a.id):a.id!==k;for(let b of header.children)b.classList.toggle('on',b.dataset.k===k)}
+for(let [k,name,label] of options){let a=document.createElement('article');a.id=k;a.innerHTML='<h2><b>'+k+'</b>'+name+'</h2>';let s=document.querySelector('template').content.firstChild.cloneNode(true);s.insertAdjacentHTML('beforeend','<div class="tag '+k.toLowerCase()+'">'+label+'</div>');a.append(s);a.onclick=()=>show(main.classList.contains('solo')?'总览':k);main.append(a)}
+for(let k of ['总览','A','B','C','D','纯线稿','现版']){let b=document.createElement('button');b.textContent=k;b.dataset.k=({'纯线稿':'N','现版':'O'})[k]||k;b.onclick=()=>show(b.dataset.k);header.append(b)}show('总览')
+</script>
