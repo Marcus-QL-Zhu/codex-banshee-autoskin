@@ -380,3 +380,9 @@ For each zone:
 
 Gate C begins only after the user chooses to restart Codex. Until then, do not claim the skin is visually or functionally accepted in the real renderer. The implementation must stop after Gate B and present the exact next command/action for the user to take.
 
+
+## Banshee v73 · Standby and instruments
+
+- The home screen uses a luminance mask from [Mobile Suit Gundam UC Original Soundtrack 3, SMCL-264](https://www.sonymusic.co.jp/artist/sawanohiroyuki/discography/SMCL-264). The [original jacket](https://www.sonymusic.co.jp/adm_image/common/artist_image/900000/900003/jacket_image/93009.jpg) is stored as `assets/banshee-ost3.jpg`. The radial fade conceals the lettering. Below 600 CSS pixels in height, Codex keeps its native home icon.
+- `assets/Banshee-02.ico` is the generated Windows shortcut artwork. Select it in the shortcut properties to use it. The jacket artwork belongs to its respective rights holders and is excluded from the code license.
+- The quota and context rings and reasoning slider preserve native values. The timeline highlights the current message using the native aria-current attribute. All three features use static CSS with no new clock or listeners.

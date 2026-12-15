@@ -636,7 +636,14 @@ async function loadPayload() {
     fs.readFile(path.join(root, "assets", "banshee-runtime.js"), "utf8"),
     fs.readFile(path.join(root, "assets", "banshee-lights.js"), "utf8"),
   ]);
-  const structureCss = await loadPackCss(themes);
+  let structureCss = await loadPackCss(themes);
+  if (themes.some(theme => theme.stylePack === "banshee")) {
+    const cover = path.join(root, "assets", "banshee-ost3.jpg");
+    const stat = await fs.lstat(cover);
+    if (!stat.isFile() || stat.size > 512 * 1024) throw new Error("Invalid standby cover");
+    const jpeg = await fs.readFile(cover, "base64");
+    structureCss += `\nhtml.codex-dream-skin.dream-pack-banshee { --dream-standby-art:url("data:image/jpeg;base64,${jpeg}"); }`;
+  }
   const css = `${structureCss}\n\n/* --- generated theme token blocks --- */\n\n${buildThemeCss(themes)}\n`;
   const artAssets = Object.fromEntries(
     themes.filter((theme) => theme.artMode === "image").map((theme) => [theme.name, theme.artUrls])

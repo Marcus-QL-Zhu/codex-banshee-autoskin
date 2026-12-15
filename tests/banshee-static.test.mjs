@@ -225,7 +225,7 @@ test("legacy Dream structure is isolated behind its own pack class", () => {
 
 test("renderer supports artless switching, pack cleanup, neutral chrome, and one epoch", () => {
   const source = read("assets/renderer-inject.js");
-  assert.match(source, /const STYLE_VERSION = "72"/);
+  assert.match(source, /const STYLE_VERSION = "73"/);
   assert.match(source, /THEME_ART_MODES/);
   assert.match(source, /bansheeRuntime\.artVariables/);
   assert.match(source, /cls\.startsWith\("dream-pack-"\)/);
@@ -669,4 +669,18 @@ test("thread unread indicators use amber without changing other status colors", 
     assert.ok(css.includes(`[${scope}] .bg-unread`));
   }
   assert.ok(css.includes(".bg-unread {\n  background-color:var(--dream-amber-highlight) !important;"));
+});
+
+test("standby artwork stays on home and instruments follow native values", () => {
+  const css = read("styles/banshee/style.css");
+  assert.ok(css.includes('.dream-home [data-testid="home-icon"]::before'));
+  assert.ok(css.includes("mask-mode:luminance"));
+  assert.ok(css.includes('button[aria-current="true"]::after'));
+  assert.ok(css.includes("button:nth-child(5n+1)"));
+  assert.ok(css.includes('[data-model-picker-power-slider] [class*="Track-"]'));
+  assert.ok(css.includes('circle[pathLength="100"][stroke-dashoffset]'));
+  assert.doesNotMatch(css.slice(css.indexOf("/* Native path length")), /stroke-dashoffset\s*:|animation\s*:/);
+  const cover = fs.readFileSync(path.join(root, "assets/banshee-ost3.jpg"));
+  assert.equal(cover.readUInt16BE(), 0xffd8);
+  assert.ok(cover.length < 512 * 1024);
 });
